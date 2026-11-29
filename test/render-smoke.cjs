@@ -3,6 +3,7 @@
 // 真实的 primitives / React 在宿主里才有，所以这里只做最小的执行环境。
 // 用法：npm test（或 node test/render-smoke.cjs）
 'use strict'
+const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -336,9 +337,7 @@ const sameKeys = (a, b) => a.size === b.size && [...a].every((key) => b.has(key)
   }
 }
 
-// ---- 场景四：chip 识别的静态契约（渲染体跑不到测量 effect，只能查源码） --------
-// 这一趟防的是「改了名但残留旧引用」这类错误：`CHIP_SELECTORS[key]` 在 effect 里执行，
-// 冒烟执行的渲染体根本走不到，等到实机才炸。所以直接对着源码断言。
+// ---- 场景四：chip 识别的静态契约 --------------------------------------------
 {
   // 归一化换行再断言：仓库约定 LF，万一被写成 CRLF（见 docs/experience/08），
   // 按行尾写的正则在本地会失配、git 还会把整文件算成改动。
@@ -362,4 +361,177 @@ const sameKeys = (a, b) => a.size === b.size && [...a].every((key) => b.has(key)
   }
 }
 
-console.log('smoke OK: header breadcrumb + settings rendered; native menu targets wired')
+// ---- 场景五：运行面包屑的 layout effect，检查 chip 更新与扫描 ------------------
+{
+  const { registered, list } = boot({ withMenus: true, withData: true })
+  let insertions = 0
+  let headerScans = 0
+  let documentScans = 0
+  let measurements = 0
+  const node = (width, textContent = '') => ({
+    nodeType: 1,
+    clientWidth: width,
+    scrollWidth: width,
+    getBoundingClientRect: () => ({ left: 0, right: width, width, top: 0, bottom: 28, height: 28 }),
+    dataset: {},
+    textContent,
+    childElementCount: 0,
+    hasAttribute(name) { return name === 'data-bst-chip-count' && this.dataset.bstChipCount !== undefined },
+  })
+  const button = (label) => {
+    const icon = node(14)
+    const text = node(80, label)
+    text.firstChild = { nodeType: 3, nodeValue: label }
+    const children = [icon, text]
+    const trackSibling = (child) => Object.defineProperty(child, 'nextSibling', {
+      get: () => children[children.indexOf(child) + 1] ?? null,
+    })
+    children.forEach(trackSibling)
+    return {
+      ...node(120),
+      children,
+      get firstChild() { return children[0] },
+      isConnected: true,
+      matches: (selector) => selector === 'button',
+      classList: { contains: () => false },
+      getAttribute: (name) => name === 'aria-label' ? label : null,
+      querySelector: (selector) => children.find((child) => child.hasAttribute(selector.slice(1, -1))) ?? null,
+      insertBefore(child, anchor) {
+        insertions += 1
+        if (child === anchor) return child
+        const from = children.indexOf(child)
+        if (from === -1) trackSibling(child)
+        else children.splice(from, 1)
+        children.splice(anchor === null ? children.length : children.indexOf(anchor), 0, child)
+        return child
+      },
+    }
+  }
+  const sub = button('3 subagents')
+  const team = button('Agent team')
+  const jobs = button('2 background jobs')
+  const buttons = [sub, team]
+  const header = Object.assign(node(900), {
+    style: {},
+    querySelectorAll(selector) {
+      headerScans += 1
+      // In rc.1 only the team trigger is a dialog button. The subagent trigger is a tree.
+      if (selector === 'button[aria-haspopup="dialog"]') return [team]
+      if (selector === 'button[aria-haspopup="dialog"]:not([data-team-action] button)') return []
+      if (selector === '[data-team-action] button') return [team]
+      if (selector === 'button[aria-label]') return buttons
+      return []
+    },
+  })
+  const style = new Map()
+  const crumb = Object.assign(node(500), {
+    parentElement: header,
+    nextElementSibling: sub,
+    closest: (selector) => selector === 'header' ? header : null,
+    querySelectorAll: () => { measurements += 1; return [] },
+    style: { getPropertyValue: (key) => style.get(key) ?? '', setProperty: (key, value) => style.set(key, value) },
+  })
+  sub.nextElementSibling = null
+  header.children = [crumb, sub]
+
+  const effects = []
+  const frames = new Map()
+  const timers = new Map()
+  let nextFrame = 0
+  let resize, mutate
+  const flushFrame = () => {
+    for (const [id, callback] of [...frames]) {
+      frames.delete(id)
+      callback()
+    }
+  }
+  const browser = {
+    document: {
+      createElement: () => node(0),
+      querySelectorAll: (selector) => {
+        if (selector === 'button[aria-label]') documentScans += 1
+        return []
+      },
+      addEventListener() {},
+      removeEventListener() {},
+    },
+    getComputedStyle: () => ({ display: 'flex' }),
+    requestAnimationFrame: (callback) => { frames.set(++nextFrame, callback); return nextFrame },
+    cancelAnimationFrame: (id) => frames.delete(id),
+    ResizeObserver: class {
+      constructor(callback) { resize = callback }
+      observe() {}
+      disconnect() {}
+    },
+    MutationObserver: class {
+      constructor(callback) { mutate = callback }
+      observe(target) { assert.equal(target, header) }
+      disconnect() {}
+    },
+    setInterval: (callback, ms) => { timers.set(callback, ms); return callback },
+    clearInterval: (callback) => timers.delete(callback),
+  }
+  const originalGlobals = Object.fromEntries(Object.keys(browser).map((key) => [key, globalThis[key]]))
+  const originalUseLayoutEffect = ReactStub.useLayoutEffect
+  const cleanups = []
+  try {
+    ReactStub.useLayoutEffect = (effect) => effects.push(effect)
+    const tree = renderCrumb(registered, list)
+    const root = collectType(tree, 'div').find((element) => element.props.className === 'bst-crumbs')
+    root.props.ref.current = crumb
+    Object.assign(globalThis, browser)
+    win.addEventListener = () => {}
+    win.removeEventListener = () => {}
+    for (const effect of effects) {
+      const cleanup = effect()
+      if (typeof cleanup === 'function') cleanups.push(cleanup)
+    }
+
+    assert.equal(team.dataset.bstChip, 'team', 'the legacy dialog trigger stays assigned to team')
+    assert.equal(sub.dataset.bstChip, 'sub', 'the legacy tree trigger is discovered by its label')
+    const count = sub.children[2]
+    assert.equal(count.textContent, '(3)', 'initial measurement places the count after the label')
+    const initialInsertions = insertions
+    const initialScans = headerScans
+    for (let pass = 0; pass < 2; pass += 1) {
+      const previousMeasurements = measurements
+      resize()
+      flushFrame()
+      assert.ok(measurements > previousMeasurements, 'resize runs another layout measurement')
+      assert.equal(insertions, initialInsertions, 'a correctly placed count needs no further insertBefore')
+    }
+    assert.equal(headerScans, initialScans, 'ordinary measurements reuse missing chip results')
+    assert.equal(documentScans, 0, 'chip lookup stays inside the header')
+
+    assert.equal(timers.size, 1, 'the team status interval remains active')
+    const [[tick, delay]] = timers
+    assert.equal(delay, 1000)
+    const previousMeasurements = measurements
+    tick()
+    flushFrame()
+    tick()
+    flushFrame()
+    assert.equal(measurements, previousMeasurements, 'unchanged team status schedules no measurement')
+    assert.equal(headerScans, initialScans, 'timer ticks do not rescan for missing chips')
+
+    buttons.push(jobs)
+    header.children.push(jobs)
+    sub.nextElementSibling = jobs
+    jobs.nextElementSibling = null
+    mutate([{ type: 'childList', target: header, addedNodes: [jobs], removedNodes: [] }])
+    flushFrame()
+    assert.equal(jobs.dataset.bstChip, 'jobs', 'a header mutation discovers the added chip')
+    assert.equal(jobs.children[2].textContent, '(2)')
+  } finally {
+    try {
+      for (const cleanup of cleanups.reverse()) cleanup()
+    } finally {
+      ReactStub.useLayoutEffect = originalUseLayoutEffect
+      Object.assign(globalThis, originalGlobals)
+      delete win.addEventListener
+      delete win.removeEventListener
+    }
+  }
+}
+
+console.log('smoke OK: header breadcrumb + settings rendered; native menu targets wired; chip layout checked')
