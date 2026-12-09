@@ -149,6 +149,23 @@ function itemsOf(lists, firstId) {
   return found
 }
 
+// The menu follows the current Session Host even without a registered workspace.
+{
+  const { registered, list } = boot({ withData: true })
+  list.items.push(
+    { workspaceId: 'zr~abcdef01~#2~w1', title: 'Dev · Team · Project（离线）', originalTitle: 'Team · Project', path: '/dev/project', sessionIds: [] },
+    { workspaceId: 'zr~abcdef01~w2', title: 'Dev · Other', originalTitle: 'Other', path: '/dev/other', sessionIds: [] },
+    { workspaceId: 'zr~abcdef02~w1', title: 'Dev · Team · Project', originalTitle: 'Team · Project', path: '/other/project', sessionIds: [] },
+  )
+  const menu = (sessionId) => itemsOf(collectLists(renderCrumb(registered, list, { sessionId })), 'add').props.items
+    .filter((row) => row.id && row.id !== 'add')
+  assert.deepEqual(menu('s1').map((row) => row.label), ['Workspace One'])
+  assert.deepEqual(menu('zr~abcdef01~session-remote').map((row) => [row.id, row.label]), [
+    ['zr~abcdef01~#2~w1', 'Team · Project'], ['zr~abcdef01~w2', 'Other'],
+  ])
+  assert.deepEqual(menu('zr~abcdef03~session-remote').map((row) => row.id), ['none'])
+}
+
 // 找返回树里指定 type 的元素（用于设置页的求星提示行）
 function collectType(node, type, out = []) {
   if (node === null || typeof node !== 'object') return out
