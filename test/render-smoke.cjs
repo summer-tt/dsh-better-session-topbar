@@ -164,6 +164,16 @@ function itemsOf(lists, firstId) {
     ['zr~abcdef01~#2~w1', 'Team · Project'], ['zr~abcdef01~w2', 'Other'],
   ])
   assert.deepEqual(menu('zr~abcdef03~session-remote').map((row) => row.id), ['none'])
+
+  const workspaceButton = (sessionId) => collectType(renderCrumb(registered, list, { sessionId }), 'button')
+    .find((button) => button.props['data-bst-crumb'] === 'ws')
+  const remoteSessionId = 'zr~abcdef01~session-remote'
+  list.items.find((row) => row.workspaceId === 'zr~abcdef01~#2~w1').sessionIds.push(remoteSessionId)
+  const remoteButton = workspaceButton(remoteSessionId)
+  assert.equal(remoteButton.props.title, 'Team · Project')
+  assert.equal(remoteButton.props['aria-label'], 'Team · Project')
+  assert.deepEqual(collectText(remoteButton), ['Team · Project'])
+  assert.equal(workspaceButton('s1').props.title, 'Workspace One')
 }
 
 // 找返回树里指定 type 的元素（用于设置页的求星提示行）
