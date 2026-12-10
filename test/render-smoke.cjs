@@ -167,10 +167,10 @@ function itemsOf(lists, firstId) {
 
   const iconSlot = 'better-session-topbar.workspace.icon'
   const breadcrumb = registered.find((r) => r.options.id === 'bst-breadcrumb')
-  assert.equal(breadcrumb.options.children[iconSlot].kind, 'hoc')
-  const renderSlot = (key, { sessionId }, { children }) => {
+  assert.equal(breadcrumb.options.children[iconSlot].kind, 'single')
+  const renderSlot = (key, { sessionId, fallback }) => {
     assert.equal(key, iconSlot)
-    return sessionId.startsWith('zr~') ? { type: 'host-icon', kids: [] } : children
+    return sessionId.startsWith('zr~') ? { type: 'host-icon', kids: [] } : fallback
   }
   const workspaceButton = (sessionId, slot) => collectType(renderCrumb(registered, list, { sessionId, renderSlot: slot }), 'button')
     .find((button) => button.props['data-bst-crumb'] === 'ws')
