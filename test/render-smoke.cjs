@@ -165,7 +165,14 @@ function itemsOf(lists, firstId) {
   ])
   assert.deepEqual(menu('zr~abcdef03~session-remote').map((row) => row.id), ['none'])
 
-  const workspaceButton = (sessionId) => collectType(renderCrumb(registered, list, { sessionId }), 'button')
+  const iconSlot = 'better-session-topbar.workspace.icon'
+  const breadcrumb = registered.find((r) => r.options.id === 'bst-breadcrumb')
+  assert.equal(breadcrumb.options.children[iconSlot].kind, 'hoc')
+  const renderSlot = (key, { sessionId }, { children }) => {
+    assert.equal(key, iconSlot)
+    return sessionId.startsWith('zr~') ? { type: 'host-icon', kids: [] } : children
+  }
+  const workspaceButton = (sessionId, slot) => collectType(renderCrumb(registered, list, { sessionId, renderSlot: slot }), 'button')
     .find((button) => button.props['data-bst-crumb'] === 'ws')
   const remoteSessionId = 'zr~abcdef01~session-remote'
   list.items.find((row) => row.workspaceId === 'zr~abcdef01~#2~w1').sessionIds.push(remoteSessionId)
@@ -174,6 +181,8 @@ function itemsOf(lists, firstId) {
   assert.equal(remoteButton.props['aria-label'], 'Team · Project')
   assert.deepEqual(collectText(remoteButton), ['Team · Project'])
   assert.equal(workspaceButton('s1').props.title, 'Workspace One')
+  assert.equal(collectType(workspaceButton(remoteSessionId, renderSlot), 'host-icon').length, 1)
+  assert.equal(collectType(workspaceButton('s1', renderSlot), 'host-icon').length, 0)
 }
 
 // 找返回树里指定 type 的元素（用于设置页的求星提示行）
