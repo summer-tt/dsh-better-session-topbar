@@ -373,31 +373,9 @@ const sameKeys = (a, b) => a.size === b.size && [...a].every((key) => b.has(key)
   }
 }
 
-// ---- 场景四：chip 识别的静态契约 --------------------------------------------
-{
-  // 归一化换行再断言：仓库约定 LF，万一被写成 CRLF（见 docs/experience/08），
-  // 按行尾写的正则在本地会失配、git 还会把整文件算成改动。
-  // 第一条断言就是这个约定本身：混进 CRLF 立刻红。
-  if (src.includes('\r\n')) {
-    throw new Error('lib/client.js must use LF line endings (see docs/experience/08)')
-  }
-  const flat = src.replace(/\r\n?/g, '\n')
-  const anchorsAt = flat.indexOf('const CHIP_ANCHORS = {')
-  if (anchorsAt < 0) throw new Error('CHIP_ANCHORS is gone')
-  const anchorsBlock = flat.slice(anchorsAt, flat.indexOf('\n            }', anchorsAt))
-  if (!/sub:\s*\{\s*selector:\s*'[^']*aria-haspopup="dialog"/.test(anchorsBlock)) {
-    throw new Error('subagent chip must keep its structural anchor (aria-haspopup="dialog")')
-  }
-  if (!/trustUnique:\s*true/.test(anchorsBlock)) {
-    throw new Error('the subagent anchor must be trusted when unique')
-  }
-  if (/CHIP_SELECTORS/.test(src)) throw new Error('stale CHIP_SELECTORS reference left behind')
-  if (!/findChip\(key,\s*CHIP_HINTS\[key\],\s*CHIP_ANCHORS\[key\]\)/.test(src)) {
-    throw new Error('findChip must be fed the anchor map, not a hand-picked selector')
-  }
-}
+assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see docs/experience/08)')
 
-// ---- 场景五：运行面包屑的 layout effect，检查 chip 更新与扫描 ------------------
+// ---- 场景四：运行面包屑的 layout effect，检查 chip 更新与扫描 ------------------
 {
   const { registered, list } = boot({ withMenus: true, withData: true })
   let insertions = 0
@@ -447,13 +425,14 @@ const sameKeys = (a, b) => a.size === b.size && [...a].every((key) => b.has(key)
   const team = button('Agent team')
   const jobs = button('2 background jobs')
   const buttons = [sub, team]
+  let dialogs = []
   const header = Object.assign(node(900), {
     style: {},
     querySelectorAll(selector) {
       headerScans += 1
       // In rc.1 only the team trigger is a dialog button. The subagent trigger is a tree.
-      if (selector === 'button[aria-haspopup="dialog"]') return [team]
-      if (selector === 'button[aria-haspopup="dialog"]:not([data-team-action] button)') return []
+      if (selector === 'button[aria-haspopup="dialog"]') return [team, ...dialogs]
+      if (selector === 'button[aria-haspopup="dialog"]:not([data-team-action] button)') return dialogs
       if (selector === '[data-team-action] button') return [team]
       if (selector === 'button[aria-label]') return buttons
       return []
@@ -558,6 +537,26 @@ const sameKeys = (a, b) => a.size === b.size && [...a].every((key) => b.has(key)
     flushFrame()
     assert.equal(jobs.dataset.bstChip, 'jobs', 'a header mutation discovers the added chip')
     assert.equal(jobs.children[2].textContent, '(2)')
+
+    // Replace the header controls and let the real observer invalidate cached hits.
+    const checkSub = (labels, fallbackLabel, expected) => {
+      dialogs = labels.map(button)
+      const fallback = button(fallbackLabel)
+      const removedNodes = buttons.splice(0, buttons.length, team, fallback, ...dialogs)
+      header.children = [crumb, ...buttons]
+      header.children.forEach((element, i) => { element.nextElementSibling = header.children[i + 1] ?? null })
+      mutate([{ type: 'childList', target: header, addedNodes: buttons, removedNodes }])
+      flushFrame()
+      assert.equal(team.dataset.bstChip, 'team')
+      const selected = buttons.filter((btn) => btn.dataset.bstChip === 'sub')
+      assert.equal(selected.length, expected === null ? 0 : 1)
+      if (expected !== null) assert.equal(selected[0], expected === 'fallback' ? fallback : dialogs[expected])
+    }
+    checkSub(['Unknown translation'], '3 subagents', 0)
+    checkSub(['Context', '4 subagents'], '3 subagents', 1)
+    checkSub(['Context', 'Settings'], '3 subagents', 'fallback')
+    checkSub(['Context', 'Settings'], 'Other', null)
+    checkSub([], '3 subagents', 'fallback')
   } finally {
     try {
       for (const cleanup of cleanups.reverse()) cleanup()
