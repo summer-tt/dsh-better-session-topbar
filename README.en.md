@@ -31,6 +31,8 @@ Works on **Windows · macOS · Linux** (DSH Web GUI) — plain JavaScript, no na
 
 ## Install
 
+> The Git fork `2.0.4+1.0` lists workspaces on the current session’s Host. Install it from `github:summer-tt/dsh-better-session-topbar#main`. The npm and upstream tag examples below install the original release.
+
 `dsh-better-session-topbar` is a **bundle** — a configuration patch layer distributed as a package (see the [official DSH plugin publishing docs](https://deepseek-harness.github.io/deepseek-harness/develop/basic/publish)). Install it into a profile with `dsh plugin`: it links the package and appends it to `dsh.profile.bundles`:
 
 ```sh
@@ -46,7 +48,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.4
 
   ```sh
   dsh plugin --profile web add ./dsh-better-session-topbar
-  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.4.tgz
+  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.4+1.0.tgz
   ```
 
 Then start the Web UI: `dsh web` (or `dsh --profile web`). The first `add` auto-initializes the profile with `@deepseek-ai/dsh-base`.

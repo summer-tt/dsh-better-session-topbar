@@ -31,6 +31,8 @@
 
 ## 安装
 
+> Git 版 `2.0.4+1.0` 按当前会话所在的 Host 显示工作区。请从 `github:summer-tt/dsh-better-session-topbar#main` 安装。下文的 npm 和上游 tag 用于安装原版。
+
 `dsh-better-session-topbar` 是一个**组合包（bundle）**——以包形式分发的配置补丁层（见 [DSH 官方插件发布文档](https://deepseek-harness.github.io/deepseek-harness/develop/basic/publish)）。用 `dsh plugin` 命令安装进 profile：它会自动链接包并追加到 `dsh.profile.bundles`：
 
 ```sh
@@ -46,7 +48,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.4
 
   ```sh
   dsh plugin --profile web add ./dsh-better-session-topbar
-  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.4.tgz
+  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.4+1.0.tgz
   ```
 
 然后启动 Web UI：`dsh web`（或 `dsh --profile web`）。首次 `add` 会自动用 `@deepseek-ai/dsh-base` 初始化 profile。
