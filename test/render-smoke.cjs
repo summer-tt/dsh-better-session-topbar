@@ -491,7 +491,9 @@ assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see do
   const cleanups = []
   try {
     ReactStub.useLayoutEffect = (effect) => effects.push(effect)
-    const tree = renderCrumb(registered, list)
+    const members = [{ id: 's1' }, { id: 'worker', phase: 'active' }]
+    const projectionsBySession = { s1: { values: { agentTeam: { members } } } }
+    const tree = renderCrumb(registered, list, { useSessions: select => select({ ...list, projectionsBySession }) })
     const root = collectType(tree, 'div').find((element) => element.props.className === 'bst-crumbs')
     root.props.ref.current = crumb
     Object.assign(globalThis, browser)
@@ -502,6 +504,8 @@ assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see do
       if (typeof cleanup === 'function') cleanups.push(cleanup)
     }
 
+    flushFrame()
+    assert.equal(team.children[2]?.textContent, '(2)', 'committed team size appears by the next frame without polling')
     assert.equal(team.dataset.bstChip, 'team', 'the legacy dialog trigger stays assigned to team')
     assert.equal(sub.dataset.bstChip, 'sub', 'the legacy tree trigger is discovered by its label')
     const count = sub.children[2]
@@ -518,16 +522,12 @@ assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see do
     assert.equal(headerScans, initialScans, 'ordinary measurements reuse missing chip results')
     assert.equal(documentScans, 0, 'chip lookup stays inside the header')
 
-    assert.equal(timers.size, 1, 'the team status interval remains active')
-    const [[tick, delay]] = timers
-    assert.equal(delay, 1000)
+    assert.equal(timers.size, 0, 'team status does not poll')
     const previousMeasurements = measurements
-    tick()
     flushFrame()
-    tick()
     flushFrame()
     assert.equal(measurements, previousMeasurements, 'unchanged team status schedules no measurement')
-    assert.equal(headerScans, initialScans, 'timer ticks do not rescan for missing chips')
+    assert.equal(headerScans, initialScans, 'idle frames do not rescan for missing chips')
 
     buttons.push(jobs)
     header.children.push(jobs)
