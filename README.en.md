@@ -18,7 +18,7 @@
 
 Better Session Topbar (the package and the repository are both `dsh-better-session-topbar`) is a **session-topbar enhancement plugin** for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) — pure UI enhancement, no new capabilities, no system source changes. DSH's native topbar shows only the session title (an ancestry breadcrumb) in the center, while workspace/session switching lives in the left sidebar; when the sidebar is collapsed, every switch costs extra clicks. This plugin puts the switching entry right into the topbar:
 
-- **Workspace dropdown** — all workspaces with their session counts, one-click switch, plus "Add workspace" (handed straight to the host picker: on a native host that is the OS folder dialog, on a browse host the official in-app panel) and delete.
+- **Workspace dropdown** lists workspaces on the current session’s Host with their session counts. Click to switch, add a workspace with the host’s native folder dialog or in-app picker, or delete a workspace.
 - **Session dropdown** — all sessions of the current workspace with relative timestamps, one-click switch, plus "New session".
 - **The three native topbar chips are brought in line too** — 子智能体 / 智能体团队 / 后台任务 and the breadcrumb share one set of metrics (type size, padding, corners, hover fill, icon size) and give way in a fixed order: chips drop to their counters → the title steps aside for icons → the chips become icons.
 - **Two narrow-screen displays** — when the row truly runs out of room, pick **Breadcrumb** (folds to icons; every level stays clickable) or **Session title** (the row keeps only the title). Each option's trade-off is written next to it on the plugin page.
@@ -109,6 +109,8 @@ After installation, open any session — the topbar center shows the "Workspace 
 - Select a row to switch; click outside or press `Esc` to close the dropdown.
 - Keyboard: once open, `↑` / `↓` and `Home` / `End` move, `Tab` closes, `Esc` closes and returns focus to the trigger.
 - When the topbar runs out of room it gives way in the fixed order above; to change the narrow-screen display, open Plugins → Better Session Topbar → Configure.
+
+“Workspace information temporarily unavailable” means the topbar cannot yet identify the root session’s workspace on this Host. The session dropdown hides the workspace’s sessions and disables “New session” until the information returns. You can still select another workspace on the same Host, return to a parent session, or switch between sibling subagents. The topbar updates automatically when the workspace information returns.
 
 ## Documentation
 

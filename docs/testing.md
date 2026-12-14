@@ -6,7 +6,7 @@
 
 | 命令 | 覆盖 | 不覆盖 |
 | --- | --- | --- |
-| `npm test` | 用 React 及 primitives 测试替身执行组件渲染和布局 effect，验证有无 `contextMenus` 时的菜单、八种语言的字典和 meta、求星行的顺序和过滤、chip 唯一命中、多候选消歧、标签回退、无匹配、缓存失效和计数位置，并检查 `lib/client.js` 使用 LF | 真实宿主交互和浏览器布局 |
+| `npm test` | 用 React 及 primitives 测试替身执行组件渲染和布局 effect，验证跨 Host 工作区匹配、工作区信息缺失和恢复时的操作保护、子会话导航、有无 `contextMenus` 时的菜单、八种语言的字典和 meta、求星行的顺序和过滤、chip 唯一命中、多候选消歧、标签回退、无匹配、缓存失效和计数位置，并检查 `lib/client.js` 使用 LF | 真实宿主交互和浏览器布局 |
 | `npm run check:instance` | 直接读当前实例 `app.asar`（路径优先级：`--asar` → `DSH_APP_ASAR` → `DSH_INSTALL_DIR` → 各平台常见安装路径）：primitives 导出、四个槽位名、三个顶栏 DOM 锚点与 lineage 槽、`workspaces` / `uiWorkspace` 方法（按代码实际调用抽取）、`contextMenus` 服务、原生行内菜单注册（会话 · 工作区）、`workspace.add`、`locale` 入口、8 语言 chip 关键字、chip 结构锚点、目录选择 occupant、preload 桥（项数以脚本输出为准，当前 19） | 运行时交互 |
 | `npm run check:topbar` | **官方顶栏漂移检测**：把与顶栏有关的面（10 个槽位、哪些官方包注册进这些槽、每个包 chip 的 `aria-haspopup` / activity 图标 / 计数节点标记 / 相关 i18n 键、顶栏 DOM 锚点与哈希类名、15 个用到的 primitives 图标）指纹化，与 `tools/baseline/topbar.json` 对比，输出 `+ 新增 / - 移除 / ~ 变化`；`--write` 更新基线，`--fail-on-drift` 供定时任务用 | 不做语义判断，差异要人判；基线里的类名是哈希，每次官方构建都会变（属正常噪声） |
 | `node tools/check-docs.mjs` | 文档相对链接与锚点（CI 里随 `npm test` 一起跑） | 文档内容正确性 |
@@ -24,6 +24,7 @@
 | 7 | 详情页 | 两个设置即时生效；底部求星行（`⭐` 字符，位于市场「查看仓库」上方）；切换 8 种语言后文案跟随 |
 | 8 | 清理 | 插件行关掉后，原生 chip 的文本/属性恢复、样式标签移除 |
 | 9 | 老内核降级 | 0.2.1 及更早：面包屑与下拉可用、无「⋯」、无报错 |
+| 10 | Zen 远程会话 | 工作区信息缺失时显示“工作区信息暂不可用”，禁用“新会话”，仍能选择同一 Host 的工作区。信息恢复后自动显示正确的工作区和会话列表。 |
 
 ## 验收表
 

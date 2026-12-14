@@ -29,7 +29,7 @@ const ReactStub = {
   useReducer: (reducer, init) => [init, () => {}],
 }
 
-function boot({ withMenus, withData }) {
+function boot({ withMenus, withData, language = 'zh' }) {
   const primitives = new Proxy({}, { get: () => (props) => ({ type: 'stub', props }) })
   const modules = {
     react: ReactStub,
@@ -65,7 +65,13 @@ function boot({ withMenus, withData }) {
     entries: () => [],
     subscribe: () => () => {},
   }
-  const locale = { register: () => {}, subscribe: () => () => {}, bind: () => (key) => key }
+  const dictionaries = new Map()
+  const locale = {
+    register: (name, texts) => { dictionaries.set(name, texts[language]) },
+    subscribe: () => () => {},
+    bind: (name) => (key) => dictionaries.get(name)?.[key] ?? key,
+  }
+  const opened = []
   const shortcuts = { invoke: () => {}, catalog: { subscribe: () => () => {}, getSnapshot: () => [] } }
   const configForms = {
     get: () => ({
@@ -77,7 +83,11 @@ function boot({ withMenus, withData }) {
   const services = {
     slots,
     workspaces: {},
-    uiWorkspace: { pickDirectory: async () => null },
+    uiWorkspace: {
+      pickDirectory: async () => null,
+      openWorkspace: async (id) => { opened.push(['workspace', id]) },
+      openSession: (id) => { opened.push(['session', id]) },
+    },
     locale,
     shortcuts,
     configForms,
@@ -91,7 +101,7 @@ function boot({ withMenus, withData }) {
     inject: (names, cb) => { cb(ctx); return () => {} },
   }
   exportsObj.apply(ctx)
-  return { registered, list, menuCalls }
+  return { registered, list, menuCalls, opened }
 }
 
 // 找到返回树里所有「列表」元素（props.items 是数组的 BstList）
@@ -183,6 +193,171 @@ function itemsOf(lists, firstId) {
   assert.equal(workspaceButton('s1').props.title, 'Workspace One')
   assert.equal(collectType(workspaceButton(remoteSessionId, renderSlot), 'host-icon').length, 1)
   assert.equal(collectType(workspaceButton('s1', renderSlot), 'host-icon').length, 0)
+}
+
+function workspaceView({ registered, list }, sessionId, props) {
+  const tree = renderCrumb(registered, list, { sessionId, ...props })
+  const buttons = collectType(tree, 'button')
+  const lists = collectLists(tree)
+  return {
+    button: buttons.find((button) => button.props['data-bst-crumb'] === 'ws'),
+    buttons,
+    ws: itemsOf(lists, 'add').props,
+    ss: itemsOf(lists, 'new').props,
+    siblings: lists[2].props,
+  }
+}
+
+// A reload may initially publish only the local workspace, then unrelated rows, then the owner.
+{
+  const app = boot({ withMenus: true, withData: true })
+  const { list, opened } = app
+  const root = 'zr~abcdef01~s1'
+  const other = 'zr~abcdef01~s2'
+  const foreign = 'zr~abcdef02~s1'
+  list.items[0].title = 'general'
+  list.byId[root] = { id: root, displayTitle: 'Mac Session', origin: 'user', updatedAt: 1 }
+  list.byId[other] = { id: other, displayTitle: 'Other Session', origin: 'user', updatedAt: 2 }
+  list.byId[foreign] = { id: foreign, displayTitle: 'Foreign Session', origin: 'user', updatedAt: 3 }
+  const view = () => workspaceView(app, root, {
+    renderSlot: (key, props) => ({ type: 'host-icon', props }),
+  })
+  const message = '工作区信息暂不可用'
+  const missing = view()
+  assert.equal(missing.button.props.title, message)
+  assert.equal(missing.button.props['aria-label'], message)
+  assert.deepEqual(collectText(missing.button), [message])
+  assert.equal(collectType(missing.button, 'host-icon')[0].props.sessionId, root)
+  assert.equal(missing.ws.items.find((row) => row.id === 'none').label, message)
+  assert.equal(missing.ss.label, message)
+  assert.deepEqual(missing.ss.items.filter((row) => !row.separator).map((row) => [row.label, row.disabled]),
+    [['新会话', true], [message, true]])
+  assert.equal(missing.ss.onMore, undefined)
+  missing.ss.onSelect('new')
+  missing.ss.onSelect('s1')
+  missing.ws.onSelect('w1')
+  assert.deepEqual(opened, [])
+
+  // Even an exact session ID in a different Host's stale membership must not win.
+  const alternative = 'zr~abcdef01~other'
+  const owner = 'zr~abcdef01~#2~w1'
+  list.items[0].sessionIds.push(root)
+  list.items.push(
+    { workspaceId: 'zr~abcdef02~w1', title: 'Mac', sessionIds: [root, foreign] },
+    { workspaceId: alternative, title: 'Other', sessionIds: ['s1', other] },
+  )
+  const partial = view()
+  assert.equal(partial.button.props.title, message)
+  assert.equal(partial.ws.items.some((row) => row.selected), false)
+  assert.equal(partial.ws.items.find((row) => row.id === alternative).meta, '(1)')
+  partial.ws.onSelect('zr~abcdef02~w1')
+  partial.ss.onSelect(other)
+  partial.ss.onSelect('new')
+  assert.deepEqual(opened, [])
+  partial.ws.onSelect(alternative)
+  assert.deepEqual(opened, [['session', other]])
+
+  list.items.push({ workspaceId: owner, title: 'Mac · Project', originalTitle: 'Project', sessionIds: [root, 's1', foreign] })
+  const ready = view()
+  assert.equal(ready.button.props.title, 'Project')
+  assert.deepEqual(ready.ws.items.filter((row) => row.selected).map((row) => row.id), [owner])
+  assert.deepEqual(ready.ss.items.filter((row) => row.more).map((row) => row.id), [root])
+  assert.equal(ready.ss.items.find((row) => row.id === 'new').disabled, false)
+  ready.ss.onSelect('s1')
+  ready.ss.onSelect(foreign)
+  ready.ss.onSelect(root)
+  ready.ss.onSelect('new')
+  assert.deepEqual(opened, [['session', other], ['session', root], ['workspace', owner]])
+  list.items.find((w) => w.workspaceId === alternative).sessionIds.push(root)
+  const ambiguous = view()
+  assert.equal(ambiguous.button.props.title, message, 'ambiguous membership must not select the first match')
+  ambiguous.ss.onSelect('new')
+  list.items = []
+  view().ss.onSelect('new')
+  assert.equal(opened.length, 3)
+  list.items = [{ workspaceId: alternative, title: 'Empty', sessionIds: [] }]
+  view().ws.onSelect(alternative)
+  assert.deepEqual(opened.at(-1), ['workspace', alternative])
+}
+
+// When every entry is disabled, focus the menu so its label is announced and Tab closes it.
+{
+  const app = boot({ withData: true })
+  const lists = collectLists(renderCrumb(app.registered, app.list, { sessionId: 'zr~abcdef01~lost' }))
+  const ss = itemsOf(lists, 'new')
+  const { useState, useLayoutEffect } = ReactStub
+  const originalDocument = globalThis.document
+  const effects = []
+  let closed = false
+  let focused = false
+  try {
+    globalThis.document = { body: { nodeType: 1 }, activeElement: null }
+    ReactStub.useState = () => [{ left: 0, top: 0 }, () => {}]
+    ReactStub.useLayoutEffect = (fn) => effects.push(fn)
+    const menu = ss.type({ ...ss.props, open: true, onEscape: () => { closed = true } })
+    assert.equal(menu.props.tabIndex, -1)
+    assert.equal(menu.props['aria-label'], '工作区信息暂不可用')
+    assert.ok(collectType(menu, 'button').every((b) => b.props.disabled))
+    menu.props.ref.current = { querySelector: () => null, focus: () => { focused = true } }
+    for (const effect of effects) effect()
+    assert.ok(focused)
+    menu.props.onKeyDown({ key: 'Tab', preventDefault() {} })
+    assert.ok(closed)
+  } finally {
+    Object.assign(ReactStub, { useState, useLayoutEffect })
+    globalThis.document = originalDocument
+  }
+}
+
+// A subagent follows its root, even if an unrelated workspace lists the child itself.
+{
+  const app = boot({ withData: true })
+  const { list, opened } = app
+  const root = 'zr~abcd1234~root'
+  const child = 'zr~abcd1234~child'
+  const sibling = 'zr~abcd1234~sibling'
+  list.byId[root] = { id: root, origin: 'user', displayTitle: 'Root' }
+  list.byId[child] = { id: child, origin: 'subagent', parentId: root, displayTitle: 'Child' }
+  list.byId[sibling] = { id: sibling, origin: 'subagent', parentId: root, displayTitle: 'Sibling' }
+  list.items.push(
+    { workspaceId: 'zr~abcd1234~wrong', title: 'Other', sessionIds: [child] },
+    { workspaceId: 'zr~abcd1234~right', title: 'Root workspace', sessionIds: [root] },
+  )
+  assert.equal(workspaceView(app, child).button.props.title, 'Root workspace')
+  list.items.pop()
+  const detached = workspaceView(app, child)
+  assert.equal(detached.button.props.title, '工作区信息暂不可用')
+  detached.buttons.find((b) => b.props['data-bst-crumb'] === root).props.onClick()
+  assert.ok(detached.siblings.items.some((row) => row.id === sibling))
+  detached.siblings.onSelect(sibling)
+  assert.deepEqual(opened, [['session', root], ['session', sibling]])
+  delete list.byId[root]
+  assert.equal(workspaceView(app, child).button.props.title, '工作区信息暂不可用')
+  list.byId[child].parentId = 's1'
+  assert.equal(workspaceView(app, child).button.props.title, '工作区信息暂不可用')
+}
+
+// An unselected local session can use the most recent local workspace, never a remote one.
+{
+  const app = boot({ withData: true, language: 'en' })
+  const { list, opened } = app
+  list.items.unshift({ workspaceId: 'zr~12345678~w1', title: 'Remote', sessionIds: ['s1'], createdAt: '2099-01-01' })
+  list.items.push({ workspaceId: 'w2', title: 'Recent Local', sessionIds: [], createdAt: '2030-01-01' })
+  const local = workspaceView(app, 's1')
+  assert.equal(local.button.props.title, 'Workspace One')
+  local.ss.onSelect('new')
+  const blank = workspaceView(app, undefined)
+  assert.equal(blank.button.props.title, 'Recent Local')
+  blank.ss.onSelect('new')
+  assert.deepEqual(opened, [['workspace', 'w1'], ['workspace', 'w2']])
+  for (const id of ['missing', 'zr~12345678~missing']) {
+    const lost = workspaceView(app, id)
+    assert.equal(lost.button.props.title, 'Workspace information temporarily unavailable')
+    lost.ss.onSelect('new')
+  }
+  assert.equal(opened.length, 2)
+  list.items = []
+  assert.equal(workspaceView(app, undefined).button.props.title, 'No workspace')
 }
 
 // 找返回树里指定 type 的元素（用于设置页的求星提示行）
