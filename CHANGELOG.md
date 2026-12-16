@@ -5,6 +5,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.6+1.3] - 2026-12-16
+
+- Leave Session panel buttons alone on DSH 0.3. Count visible flex items inside slot wrappers when sizing breadcrumbs and exclude the dropdown from window dragging.
+
+## [2.0.6] - 2026-12-13
+
+### Changed
+
+- **`check:instance` 引入第三种状态 `SKIP`**：`PASS` / `FAIL` / `SKIP` 三态，汇总写「17/19 项对账通过，2 项 SKIP（本版本无有效对象，未核）」，退出码只看 FAIL。起因是 `chip 文案关键字` 与 `chip 结构锚点` 两项——三枚 chip 连续两个大版本都不在顶栏，一个对象都核不到，却仍打印 `PASS`；用 PASS 表示「没核」比缺一条断言更糟。
+- **`check:topbar` 的监视面跟上官方第二次搬家**：`WATCHED_SLOTS` 增加 `conversation.session.panel.activity.item.content` / `.details` / `.actions`。0.3.0 把会话面板再细化一层，子智能体 / 后台任务 / 团队都挂到 `activity.item.*`；不补这三个槽，`dsh-client-ui-agent-team` 会以「整包消失」的形式出现在差异里（它只是搬到了名单外）。基线重写为 `2.0.27-next / 0.3.0-rc.1`。
+- **`dsh.verifiedAgainst` 抬到 `0.3.0-rc.1`**（2.0.5 时停在 `0.2.2-rc.5`）。规则定清楚：**alpha 不抬、rc 及正式版抬**；抬之前必须同时满足「`check:instance` 无 FAIL」与「`check:topbar` 零差异」。README 中英「验证基线」与 Issue 模板占位同步。
+
+### Fixed
+
+- 顶栏 DOM 契约与注入点在新内核上逐字未变，因此**插件运行时代码零改动**：`data-*` 属性集合、四个 header 类名、`renderSlot('conversation.session.header.actions', {})` 的渲染位置与 `kind: list / scope: session` 的槽声明，与 `0.2.3-alpha.4` 完全一致。
+
+### Verified
+
+- **实机验收已做（2026-12-13，DOM 级 + 视觉级）**：顶栏面包屑按「工作区图标 / 会话名」渲染（窄窗 877px 下两级都进图标态，`title` 与 `aria-label` 带全名）；工作区下拉出「添加工作区」+ 12 项与会话数；会话下拉出「新会话」+ 当前工作区会话与相对时间；顶栏「⋯」的宿主菜单 portal 到 `document.body` 未被层叠压住；详情页 ⭐ 求星行落在市场「查看仓库↗」上方；配置页两枚模式方块 + 探针日志开关正常。截图存 `docs-private/evidence/2026-12-13-topbar-live/`。
+## [2.0.5] - 2026-12-12
+
+### Changed
+
+- **`require` 口径对齐官方：`…-ui-primitives` → `…-ui-primitives/client`**。0.2.3 起官方把包根 `lib/index.js` 让给 Host 半（从 599,429 B 的客户端全量导出缩成 797 B 的 `function apply() {}`），客户端导出搬到 `exports["./client"]`。两种写法在浏览器里等价（`dsh-client-modules` 的模块 id 就是包名，`resolveModuleId` 会 strip `/client`，0.2.2-rc.5 与 0.2.3-alpha.4 的 loader 都有这段），写 `/client` 是与官方口径一致、且不再依赖「包根正好也指向 client bundle」这件已经不存在的事。渲染冒烟的 stub 同时认两种 specifier。
+- **对账判据不再写死产物路径**：新增 `tools/primitives.mjs`（`primitivesEntry` + `exportNamesOf`）给 `check-instance` 与 `topbar-drift` 共用 —— 文件按 `package.json#exports` 选（有 `./client` 用它），导出名同时认 ESM `export {}` 与 CJS `exports.X =`。此前两个脚本都写死读 `lib/index.js`，升级后把「官方搬家」报成「14 个图标全丢 / icons 全部消失」。
+- **`check:topbar` 的监视面补进会话面板**：`WATCHED_SLOTS` 增加 `conversation.session.panel.activity.icon` / `.section` / `.section.actions` —— 否则官方把三枚 chip 搬进面板这件事，只能看到「顶栏少了两项」，看不到搬去了哪。基线已按 0.2.25-next / 0.2.3-alpha.4 重写。
+
+### Fixed
+
+- **`check:instance` 的两条判据在 0.2.3 上会把「搬家」判成「缺陷」**：primitives 导出（见上）与 chip 文案（jobs 的 8 语言词干随 chip 一起离开顶栏）。后者改成按包判：`chip 是否还注册进 conversation.session.header.actions`，并打出新家（`sub → conversation.session.panel.activity.icon / .section / .section.actions`）。
+- **空过的门如实说空过**：三枚 chip 全部搬走后，本项原本仍会打印「21 个词干均在官方包里命中」——实际上一个都没核。现在写「本版本顶栏已无这 21 个词干可核对（全部搬走）」；结构锚点也在改判后仍真跑一次正则，把「锚点是否还在包里」一并说出来。
+
 ## [2.0.4] - 2026-11-19
 
 ### Changed

@@ -34,7 +34,10 @@ function boot({ withMenus, withData, language = 'zh' }) {
   const modules = {
     react: ReactStub,
     'react-dom': { createPortal: (el) => el },
+    // 两种 specifier 都备着：0.2.3 起官方口径是 `/client`（包根让给 Host 半），
+    // 老内核只有包根 —— stub 跟着认两遍，插件写哪一种都能在这里跑起来。
     '@deepseek-ai/dsh-client-ui-primitives': primitives,
+    '@deepseek-ai/dsh-client-ui-primitives/client': primitives,
   }
   const exportsObj = definition.factory((name) => {
     if (name in modules) return modules[name]
@@ -550,8 +553,8 @@ const sameKeys = (a, b) => a.size === b.size && [...a].every((key) => b.has(key)
 
 assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see docs/experience/08)')
 
-// ---- 场景四：运行面包屑的 layout effect，检查 chip 更新与扫描 ------------------
-{
+// Check both legacy header controls and the RC2 Session panel layout.
+for (const modern of [false, true]) {
   const { registered, list } = boot({ withMenus: true, withData: true })
   let insertions = 0
   let headerScans = 0
@@ -624,6 +627,18 @@ assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see do
   sub.nextElementSibling = null
   header.children = [crumb, sub]
 
+  if (modern) {
+    const item = { ...node(0), display: 'contents', children: [crumb], parentElement: header }
+    const other = { ...node(0), display: 'contents', children: [sub, team, { ...jobs, display: 'none' }] }
+    item.nextElementSibling = other
+    other.nextElementSibling = null
+    crumb.closest = selector => selector === 'header' ? header : selector === '[data-slot-item]' ? item : null
+    crumb.parentElement = item
+    crumb.nextElementSibling = null
+    header.children = [item, other]
+    dialogs.push(sub)
+  }
+
   const effects = []
   const frames = new Map()
   const timers = new Map()
@@ -645,7 +660,7 @@ assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see do
       addEventListener() {},
       removeEventListener() {},
     },
-    getComputedStyle: () => ({ display: 'flex' }),
+    getComputedStyle: (element) => ({ display: element.display ?? 'flex', columnGap: '8px' }),
     requestAnimationFrame: (callback) => { frames.set(++nextFrame, callback); return nextFrame },
     cancelAnimationFrame: (id) => frames.delete(id),
     ResizeObserver: class {
@@ -680,6 +695,19 @@ assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see do
     }
 
     flushFrame()
+    if (modern) {
+      assert.equal(headerScans, 0, 'a dialog in a modern header is not a subagent control')
+      assert.equal(insertions, 0)
+      assert.equal(style.get('--bst-crumb-max'), '302px', 'two visible items consume two flex gaps')
+      header.clientWidth = 390
+      header.scrollWidth = 390
+      header.getBoundingClientRect = () => ({ left: 0, width: 390, right: 390 })
+      resize()
+      flushFrame()
+      assert.equal(style.get('--bst-crumb-max'), '150px')
+      assert.equal(headerScans, 0)
+      continue
+    }
     assert.equal(team.children[2]?.textContent, '(2)', 'committed team size appears by the next frame without polling')
     assert.equal(team.dataset.bstChip, 'team', 'the legacy dialog trigger stays assigned to team')
     assert.equal(sub.dataset.bstChip, 'sub', 'the legacy tree trigger is discovered by its label')

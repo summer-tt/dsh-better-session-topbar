@@ -140,6 +140,34 @@
   - **插件市场**：**不动** —— 目录条目无 version 字段，`url` / `name` / `category` 未变，描述仍准确。
   - **两处观察**：① registry 元数据延迟约 2 分钟（轮询 6 次、约 2 分 20 秒后 `latest` 才变 2.0.3），与历史记录一致；② 顶层 `dist-tags` 文档里的 `attestations` 一度读到 `false`，改查**版本级端点** `/dsh-better-session-topbar/2.0.3` 才拿到 `{ url, provenance.predicateType }` —— 判 provenance 不要只看顶层字段。
 
+- [x] **实例更新对账：0.2.2-rc.5 → 0.2.3-alpha.4（壳 2.0.24-next → 2.0.25-next，2026-12-12）**：跨 minor，**插件运行时不必迁移**，但两条对账判据过期 → 修判据 + 改 `require` 口径 → 2.0.5。
+  - 认版本：`E:\FXS\APP\DSH NEXT\resources\app.asar` 的壳 `2.0.25-next`、内核 `0.2.3-alpha.4`；asar 里 404 个官方包（rc.5 时 346）。
+  - `check:instance` 首轮 **2/19 FAIL**：① primitives 导出「缺失 14 个」；② chip 文案「未命中 jobs 三条」。`check:topbar` 首轮 **130 处**（补进 panel 三槽后 166 处）。
+  - **FAIL① 是假警报（工具判据过期）**：`primitives` 的 `exports["."]` 从 599,429 B 的客户端全量导出缩成 797 B 的 `function apply() {}`，客户端导出搬到 `exports["./client"]`（1.6 MB / 349 个）；导出形态也从 ESM `export {}` 变成 CJS `exports.X =`。两个脚本都写死读 `lib/index.js` → 必然「全丢」。运行时不受影响：client bundle 以**包名**注册 id，`dsh-client-modules` 的 `resolveModuleId` 会 `stripClientSuffix`，`@pkg` 与 `@pkg/client` 命中同一个 bundle（两侧 loader 都有这段）。
+  - **FAIL② 是真变化**：jobs 的 8 语言词干随 chip 一起离开顶栏。三枚 chip（子智能体 / 后台任务 / 团队）在 0.2.3 **整体**迁进会话面板：`conversation.session.panel.activity.icon`（`background-jobs`）+ `.section`（`subagents@200` / `shared-tasks@250` / `background-jobs@300`），面板按钮由新包 `dsh-client-ui-session-panel` 挂在 `header.utilities@-10`；`…header.actions.subagent.footer` 槽**整个消失**，`header.actions` 只剩 `agent-preset@-10` 与 `agent-terminals`。
+  - **插件自身没坏**：它注册的三个槽（`header.actions` / `plugins.row.config` / `plugins.detail.section`）全在且 PASS；chip 装饰找不到目标 → 静默跳过（设计好的降级）；`directoryFlow` 的占用者从 `dsh-client-ui-directory-picker-browse|native` 换成 `dsh-host-directory-picker-auto`，插件只数槽里有没有项、不认包名，因此不受影响。
+  - 改动：`require` 改 `/client`（两版本兼容）、新增 `tools/primitives.mjs`（按 `exports` 选文件 + 认 ESM/CJS 两种导出形态）、`WATCHED_SLOTS` 补 panel 三槽、chip 判据改成「是否还注册进 header.actions」并打出新家、空过的门改成如实说「0 个词干参与核对」。
+  - **`verifiedAgainst` 不抬**：0.2.3 还在 alpha，抬了等于给用户一个会过期的承诺；保持 `0.2.2-rc.5`，alpha 的对账结论记在 `docs/reference/compatibility.md`。等转 rc/正式版再抬。
+  - 门：`npm test` 通过（28 文档）；`check:instance` **19/19**；`check:topbar` 推基线后零差异。
+  - 未做：DOM 级实机核对。`bsk` 打开带 token 的地址时会把 query 剥掉（`navigate` 只到 `/`→ `forbidden`），浏览器侧进不去；用户自己的窗口可一眼确认。记录在案，别把它当成「已验收」。
+
+- [x] **v2.0.5 发布（四侧取证，2026-12-12）**：内容 = 对齐 0.2.3-alpha.4（壳 2.0.25-next）—— primitives 导出搬到 `./client` 后的 require 口径、两条对账判据去掉写死路径、chip 判据按包判并打出新家。
+  - **本地**：`package.json` = 2.0.5（`verifiedAgainst` 仍 `0.2.2-rc.5`，alpha 不承诺）；`npm test` 通过（28 文档）；`check:instance` **19/19**；`check:topbar` 零差异；`npm pack` **17 files**，120.5 kB tarball，shasum `206838b3fe25865e43f5e10ee40528f64dc3422c`；annotated tag `v2.0.5` → `bebb447`；profile 经 junction 解析到 2.0.5。
+  - **GitHub**：`main` = `bebb447`（快进自 `0ad29e9`）；tag `v2.0.5` 已推；Release <https://github.com/xinspark/dsh-better-session-topbar/releases/tag/v2.0.5>（非 draft / 非 prerelease，`publishedAt` 2026-12-11T19:52:18Z，正文取 CHANGELOG 2.0.5 节）；CI run `48862714568` success；publish run `48862768879` success，日志含 `package size: 120.5 kB` / `total files: 17` / `Signed provenance statement` / `+ dsh-better-session-topbar@2.0.5`。
+  - **npm**：`dist-tags.latest = 2.0.5`（**发布后约 120 秒**才可见，第 6 次轮询命中）；`dist.shasum = 206838b3…`（与本地 `npm pack` 一致）、`dist.integrity = sha512-5cECl38Rx36XGTu6TohlNU62JdYihHjAXbcDNiTXcjqkfhYATKZBXxDnu/+Zhxf/JK78fRE6e3yyy41/nGzCSg==`、`fileCount 17` / `unpackedSize 324884`；provenance `https://slsa.dev/provenance/v1` + **2 个签名**。下载 tarball 核对 **17/17 文件**与 tag blob 逐字节相同，`lib/client.js` sha256 `bcc994b4…`。
+  - **插件市场**：目录条目无 version 字段，`url` / `name` / `category` 未变，描述仍准确；**本轮不改**，无需 PR。
+
+- [x] **实例更新对账：0.2.3-alpha.4 → 0.3.0-rc.1（壳 2.0.25-next → 2.0.27-next，2026-12-13）**：**插件运行时代码零改动**，修的是两条空转的判据 + 基线 → 2.0.6。
+  - 认版本：壳 `2.0.27-next`、内核 `0.3.0-rc.1`、asar `fe160979be6e4799`。跨 minor。
+  - `check:instance` 首轮 **19/19 PASS**（primitives 14/14，导出表 356；五个槽位；DOM 锚点；contextMenus/locale/workspaces/uiWorkspace；preload 桥）。`check:topbar` 首轮 79 处，补进 `panel.activity.item.*` 三槽后 112 处。
+  - **顶栏契约逐字未变**：`data-*` 属性集合（含 `data-window-drag`）两版完全一致；四个 header 类名一致（drift 报的前缀变化是 CSS-Modules 重建噪声，asar 与 tarball 前缀本就不同）；`renderSlot('conversation.session.header.actions', {})` 仍在原位置渲染、槽声明仍是 `kind: list, scope: session`；`header.actions` 注册者仍是 `agent-preset@-10` + `agent-terminals`，`header.utilities` 仍是 `schedule@-5` / `session-panel@-10` / `liveshare@-7`。
+  - **官方这轮真变了什么（都不影响插件）**：会话面板再细化一层 —— 三枚 chip 改挂 `conversation.session.panel.activity.item.content` / `.details` / `.actions`（`subagents` / `background-jobs` / `shared-tasks`）；subagent 与 jobs 删掉 `SubagentsSection` / `JobsSection` / `*store`；新包 `dsh-cua`（Computer Use）注册进 `panel.activity.icon`。
+  - 改动：`check:instance` 引入 **PASS/FAIL/SKIP 三态**（两项 chip 断言在本版本无有效对象 → SKIP，不再冒充 PASS）；`WATCHED_SLOTS` 补 `activity.item.*` 三槽；基线重写；`dsh.verifiedAgainst` 抬到 `0.3.0-rc.1`（规则：alpha 不抬、rc 及正式版抬）；新经验 `docs/experience/12-搬家的终点也要进监视名单.md`。
+  - **包级对账**：17 个接触面双侧 tarball 逐文件 sha256 —— 与上次「只差一个 commit 常量」不同，这轮 15 个包都有代码差异（conversation 20 个文件、subagent 21、session-panel 46、primitives 27）；差异全部落在面板重构与图表层，未触及插件依赖的三条线（槽位 / DOM 锚点 / 服务方法）。
+  - **实机验收（2026-12-13 补做，DOM 级 + 视觉级）**：用本地跳转页把 token 带进 Agent Window（bsk 直接 open 会剥 query）；用户授权点击 dsh-purge 首装「用户须知」后进入会话视图。确认项：顶栏面包屑 = 工作区折叠图标 + `/` + 会话名（窄窗两级都进图标态，`title`/`aria-label` 带全名）；工作区下拉出「添加工作区」+ 12 项与会话数；会话下拉出「新会话」+ 相对时间；顶栏「⋯」宿主菜单 portal 正常；详情页 ⭐ 求星行在市场「查看仓库↗」上方（order 80 < 90）；配置页两枚模式方块 + 探针开关。截图存 `docs-private/evidence/2026-12-13-topbar-live/`。
+  - **chip 装饰确认为「无目标」**：本版本顶栏只剩 `agent-preset` 与 `agent-terminals`，三枚 chip 全在会话面板 —— 与两条 SKIP 判据一致，不是漏检。
+  - 门：`npm test` 通过（28 文档）；`check:instance` **17/19 + 2 SKIP**；`check:topbar` 零差异。
+
 > **发版通用纪律**：四侧一律以官方源直查为准（npm 用 `registry.npmjs.org`，不要用镜像的 404 判「没发出去」；GitHub 用 API 读 ref/tag/Release/run，别靠页面缓存）。本机镜像与代理配置见私有环境记录。
 
 ## 7. 计划与决策的归属

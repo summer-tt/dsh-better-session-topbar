@@ -20,18 +20,18 @@ Better Session Topbar (the package and the repository are both `dsh-better-sessi
 
 - **Workspace dropdown** lists workspaces on the current session’s Host with their session counts. Click to switch, add a workspace with the host’s native folder dialog or in-app picker, or delete a workspace.
 - **Session dropdown** — all sessions of the current workspace with relative timestamps, one-click switch, plus "New session".
-- **The three native topbar chips are brought in line too** — 子智能体 / 智能体团队 / 后台任务 and the breadcrumb share one set of metrics (type size, padding, corners, hover fill, icon size) and give way in a fixed order: chips drop to their counters → the title steps aside for icons → the chips become icons.
+- **Session panel** controls for subagents, teams and jobs stay native on DSH 0.3. Older hosts with these controls in the header still get responsive buttons.
 - **Two narrow-screen displays** — when the row truly runs out of room, pick **Breadcrumb** (folds to icons; every level stays clickable) or **Session title** (the row keeps only the title). Each option's trade-off is written next to it on the plugin page.
 
 The inline "more" entry calls the host's own context-menu service: pin / rename / fork / copy Session ID / archive / delete workspace, with permission gating, shortcut keycaps and the rename/delete dialogs all rendered by DSH — identical to the native sidebar menu, with no second menu for this plugin to maintain.
 
 Works on **Windows · macOS · Linux** (DSH Web GUI) — plain JavaScript, no native dependencies, no build step for distribution.
 
-> Verification baseline: **DSH NEXT 2.0.24-next (bundling DeepSeek Harness 0.2.2-rc.5)** and `dsh web`. The inline "more" menu needs the `contextMenus` service from 0.2.2-rc.1; on earlier kernels (0.2.1-rc.4 / 0.2.1-rc.3 / 0.2.1-rc.2 / 0.2.0-rc.2) the breadcrumb and both dropdowns still work, but rows show no "⋯" (the sidebar remains the full entry). Other versions are untested.
+> Verification baseline: **DSH NEXT 2.0.27-next (bundling DeepSeek Harness 0.3.0-rc.1)** and `dsh web`. The inline "more" menu needs the `contextMenus` service from 0.2.2-rc.1; on earlier kernels (0.2.1-rc.4 / 0.2.1-rc.3 / 0.2.1-rc.2 / 0.2.0-rc.2) the breadcrumb and both dropdowns still work, but rows show no "⋯" (the sidebar remains the full entry). Other versions are untested.
 
 ## Install
 
-> The Git fork `2.0.4+1.2` lists workspaces on the current session’s Host. Install it from `github:summer-tt/dsh-better-session-topbar#main`. The npm and upstream tag examples below install the original release.
+> The Git fork `2.0.6+1.3` lists workspaces on the current session’s Host. Install it from `github:summer-tt/dsh-better-session-topbar#main`. The npm and upstream tag examples below install the original release.
 
 `dsh-better-session-topbar` is a **bundle** — a configuration patch layer distributed as a package (see the [official DSH plugin publishing docs](https://deepseek-harness.github.io/deepseek-harness/develop/basic/publish)). Install it into a profile with `dsh plugin`: it links the package and appends it to `dsh.profile.bundles`:
 
@@ -40,7 +40,7 @@ Works on **Windows · macOS · Linux** (DSH Web GUI) — plain JavaScript, no na
 dsh plugin --profile web add dsh-better-session-topbar
 
 # from GitHub (equivalent; pins a tag or commit)
-dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.4
+dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 ```
 
 - **Consider locking a commit**: a GitHub install pulls the repository source, so later pushes don't silently change what you run. To pin the exact content, use `github:xinspark/dsh-better-session-topbar#<commit-sha>` (as recommended by the official docs).
@@ -48,7 +48,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.4
 
   ```sh
   dsh plugin --profile web add ./dsh-better-session-topbar
-  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.4+1.2.tgz
+  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.6+1.3.tgz
   ```
 
 Then start the Web UI: `dsh web` (or `dsh --profile web`). The first `add` auto-initializes the profile with `@deepseek-ai/dsh-base`.
@@ -65,7 +65,7 @@ The bundle patch (`cordis.patch.yml`) registers both the host and client halves 
 | Per-level icon fallback | Levels fall back to icons only when the topbar genuinely runs out of room: **the whole row overflows → every level collapses** (so it is never cut off at the window edge), and **a level squeezed below a readable width** (visible label < 80px ≈ 5 CJK characters) → that level collapses. Icons are per level and all of them are official components (workspace = `IconFolderCloseRegular`, plain session = `IconQueueOutlineRegular`, subagent = `IconUsersOutlineRegular`, the official wording for subagents and the very glyph the topbar chip uses; in the narrow title state the collapsed parent level uses `IconChevronsUpDownOutlineRegular`); the full title stays in the tooltip and the accessible name. A level whose title merely exceeds its own cap keeps the truncated text — that carries more information than an icon. The `/` separators always stay, so the hierarchy remains readable in icon form. |
 | Width ladder | When the row runs out of room the segments give way in one fixed order: the three native chips (子智能体 / 智能体团队 / 后台任务) go `full → count` (label replaced by the `(N)` badge) → **the whole breadcrumb collapses to icons** (the counters survive, a long title is the least valuable thing on the row) → the chips go `count → icon`. Every decision comes from the measured free width, never from a remembered header width, so a longer title or a vanished chip unfolds by itself. |
 | Narrow-screen display | Two options on the plugin page: **Breadcrumb** (the default — keeps the workspace / session levels, each still clickable for switching after folding to icons; the cost is that at the narrowest only icons remain, so the full title needs a hover or a click) or **Session title** (the row keeps only the current session title — the parent / current pair inside a subagent session — so long titles stay readable; the cost is that the workspace and switching move into the dropdown, and at the narrowest the parent becomes the up/down arrow glyph). Both take effect at the same fold point and preview live. |
-| Chip parity | The three native chips share one anatomy — icon · label · (N) · ring · chevron — with identical 12px/18 type, `3px 7px` padding, 5px gap, 28px height, 14px icon, 12px chevron, corners and hover fill. Icons are always the official ones (since 0.2.2-rc.3 both chips ship their own 14px icon, so the plugin neither draws its own nor reorders the official child nodes); only the team chip's member count and running ring are added (phase-pinned to the official spinner). Since 0.2.2-rc.3 DSH moved the agent-team chip out of the topbar, so in practice two chips share this anatomy (see Known limitations). |
+| Chip parity | The three native chips share one anatomy — icon · label · (N) · ring · chevron — with identical 12px/18 type, `3px 7px` padding, 5px gap, 28px height, 14px icon, 12px chevron, corners and hover fill. Icons are always the official ones (since 0.2.2-rc.3 both chips ship their own 14px icon, so the plugin neither draws its own nor reorders the official child nodes); only the team chip's member count and running ring are added (phase-pinned to the official spinner). Upstream moved these chips twice — 0.2.2-rc.3 sent the team chip to the task board (two left in the topbar), and since 0.2.3 all three live in the session panel (none left) — so the decoration applies only to kernels that still put them in the topbar (see Known limitations). |
 | Workspace dropdown | Workspace list (session-count meta), Add workspace (handed to the host, same as the sidebar +), row "more": rename / delete workspace (the host menu, shown by permission). |
 | Session dropdown | Session list of the current workspace (relative-time meta), New session, row "more": pin / rename / fork / copy Session ID / archive session (the host menu, shown by permission). |
 | Native-consistent interactions | The dropdown is a self-drawn layer that reuses the native menu tokens (`--dsw-elevation-prominent`, `--dsw-radius-lg`, `--dsw-menu-surface-fill` + `--dsw-menu-backdrop-filter`, hover fill `--dsw-alias-interactive-bg-hover`); its row metrics are min-height 40 / padding 8·10 / 14px·22px (matching the native `AccountMenu` `[role=menuitem]`; the native `Menu.module.css` is more compact and this plugin does not follow it). Its keyboard/ARIA model mirrors the native `Menu`: focus the first row on open, `ArrowUp/Down`, `Home/End`, `Tab` closes, `Esc` closes and returns focus. The inline "more" menu **is the host's own** (`contextMenus`): entries, order, permission gating, shortcut keycaps and the rename/delete dialogs all come from ui-workspace; this plugin only passes the target and the viewport point. |
@@ -189,7 +189,7 @@ This plugin sits on DSH's internal contracts (there is no stable third-party API
 - **The six added languages are machine translation** (ja / de / es / fr / pt / ru, lightly proofread), so some phrasing may read unnaturally or miss your preferred terminology — issues and pull requests are welcome: the copy lives in `BST_JA` / `BST_DE` / `BST_ES` / `BST_FR` / `BST_PT` / `BST_RU` in `lib/client.js`, and the package title/description in `locale/*.json`. Chinese and English are written by hand.
 - **Relative links in the npm README**: on the registry-rendered package page, relative links into `docs/` and the screenshots may 404 (they work on GitHub); treat the GitHub repository page as the source of truth.
 - **Native chip decoration works in two tiers**: **structural anchor first** (the subagent chip is recognised by `aria-haspopup="dialog"`, language-independent; when the anchor is not unique the label must match too — better undecorated than wrongly decorated), **official labels as fallback** (the background-jobs chip has no structural anchor, so it is recognised from `aria-label` stems in all eight languages; when DSH adds a language, add its stems to `CHIP_HINTS`, see MAINTAINING §7). The breadcrumb itself is language-independent.
-- **Since 0.2.2-rc.3 the topbar only carries two chips**: DSH moved the agent-team chip to the task board under the subagent tree (`conversation.session.header.actions.subagent.footer`), so that chip no longer exists in the topbar; the plugin's team decoration applies only to earlier kernels (`check:instance` reports the relocation instead of skipping silently).
+- **After two upstream moves the topbar carries no chips at all**: 0.2.2-rc.3 sent the agent-team chip to the task board under the subagent tree (`…header.actions.subagent.footer`, a slot that no longer exists in 0.2.3); since 0.2.3 the subagents, background-jobs and team chips all live in the session panel (`conversation.session.panel.activity.icon` + `.section`, with the panel button in `header.utilities`). The chip decoration therefore applies only to earlier kernels — when it finds no target it simply skips (no error, breadcrumb unaffected); `check:instance` reports both the relocation and where each chip went, and the `check:topbar` baseline records all three landings.
 
 ## Contributing
 

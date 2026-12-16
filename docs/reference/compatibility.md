@@ -6,10 +6,22 @@
 
 | 项 | 值 |
 | --- | --- |
-| 插件版本 | **2.0.4**（2026-11-19 发布） |
-| DSH NEXT | **2.0.24-next**（2026-11-19 实例更新；`versions/` 里的目录名仍是 `2.0.23-next`，属原地升级） |
-| Harness 内核 | **0.2.2-rc.5** |
+| 插件版本 | **2.0.6**（2026-12-13 发布） |
+| DSH NEXT | **2.0.27-next**（2026-12-13 实例更新；`versions/` 里的目录名仍是 `2.0.23-next`，属原地升级） |
+| Harness 内核 | **0.3.0-rc.1** |
 | 实机环境 | Windows · DSH NEXT 桌面 · profile 通过 junction 链接本仓库 |
+
+> **`dsh.verifiedAgainst` = `0.3.0-rc.1`**（2.0.6 起）。抬基线的规则：**alpha 不抬、rc 及正式版抬** ——
+> alpha 期间结构随时会改（0.2.3-alpha.4 那一轮就没抬），rc 起结构趋于定稿且已实测对账。抬之前必须同时满足
+> 「`check:instance` 无 FAIL」与「`check:topbar` 零差异」。
+>
+> **2.0.6 的实机验收（2026-12-13 补做，DOM 级 + 视觉级）**：在运行实例的真实页面里逐项确认 ——
+> 顶栏面包屑按「工作区折叠图标 / 会话名」渲染（窄窗 877px 下两级都进图标态，title 与 aria-label 都带全名）；
+> 工作区下拉展开出「添加工作区」+ 12 个工作区与会话数；会话下拉展开出「新会话」+ 当前工作区会话与相对时间；
+> 顶栏「⋯」的宿主菜单 portal 到 document.body、未被外层层叠压住；插件详情页 v2.0.6 的 ⭐ 求星行落在
+> 市场「查看仓库↗」上方（order 80 < 90 生效）；配置页两枚模式方块 + 探针日志开关正常。
+> 证据截图存 docs-private/evidence/2026-12-13-topbar-live/（私有）。
+> 本版本顶栏只剩 agent-preset 与 agent-terminals 两项，插件**无 chip 可装饰** —— 与 SKIP 的判据一致。
 
 > 认版本别看目录名：`app.asar!/package.json` 的 `version` 是**桌面壳**，内核在
 > `dependencies["@deepseek-ai/dsh"]`。两者都从运行实例的 asar 读，不靠猜。
@@ -18,7 +30,9 @@
 
 | DSH NEXT / 内核 | 面包屑与下拉 | 行内「⋯」 | 说明 |
 | --- | --- | --- | --- |
-| 2.0.24-next / 0.2.2-rc.5 | ✅ | ✅ | 当前验证基线；`check:instance` 19/19，`check:topbar` 结构零漂移（只有重建前缀变化） |
+| 2.0.27-next / 0.3.0-rc.1 | ✅ | ✅ | **声明基线**（`dsh.verifiedAgainst`）；`check:instance` 17/19（2 项 SKIP）、`check:topbar` 零差异；会话面板再细化为 `panel.activity.item.*`，顶栏组成未变 |
+| 2.0.25-next / 0.2.3-alpha.4 | ✅ | ✅ | 已对账：`check:instance` 19/19、`check:topbar` 零差异；primitives 的 `require` 改走 `/client`；三枚 chip 已迁入会话面板（装饰无目标、静默跳过） |
+| 2.0.24-next / 0.2.2-rc.5 | ✅ | ✅ | 曾经的声明基线；`check:instance` 19/19，`check:topbar` 结构零漂移（只有重建前缀变化） |
 | 2.0.23-next / 0.2.2-rc.3 | ✅ | ✅ | 同一套契约；`check:instance` 19/19，「⋯」走原生 `getTriggerProps` |
 | 2.0.22-next / 0.2.2-rc.1 | ✅ | ✅ | 同一套契约；无 `useContextMenu` 根 prop，走自绘手势回退 |
 | 2.0.21-next / 0.2.1-rc.4 | ✅ | ❌ | 无 `contextMenus` 服务，不渲染「⋯」 |
@@ -31,6 +45,8 @@
 
 | 内核 | 顶栏里的 chip | 插件怎么认 |
 | --- | --- | --- |
+| 0.3.0-rc.1 | **仍然一枚都没有**：面板再细化一层，三枚 chip 改挂 `conversation.session.panel.activity.item.content` / `.details` / `.actions`（`subagents` / `background-jobs` / `shared-tasks` 都在这一层）；新增 `dsh-cua`（Computer Use）也注册进 `panel.activity.icon` | 同上，插件找不到顶栏目标就跳过；两条 chip 断言在**本版本记为 SKIP**（无有效对象），不冒充 PASS |
+| 0.2.3-alpha.4 | **一枚都没有**：子智能体 / 后台任务 / 智能体团队全部迁进会话面板（`conversation.session.panel.activity.icon` + `.section`，面板按钮在 `header.utilities@-10`，新包 `dsh-client-ui-session-panel`） | 锚点与文案都还在包里，但不在顶栏 → 插件找不到目标就跳过；`check:instance` 打「已移出顶栏 → 搬去哪了」 |
 | 0.2.2-rc.5 | 与 0.2.2-rc.3 **结构相同**（子智能体、后台任务；智能体团队在 `…subagent.footer` 的任务板）：接触面 16 个包逐文件 sha256 无差异，只有 CSS-Modules 前缀这类重建噪声 | 同 rc.3：子智能体用结构锚点 `aria-haspopup="dialog"`，后台任务用文案兜底 |
 | 0.2.2-rc.3 | 子智能体、后台任务（**智能体团队已移出顶栏**，改挂 `conversation.session.header.actions.subagent.footer` 的任务板） | 子智能体优先用结构锚点 `aria-haspopup="dialog"`，后台任务用文案兜底 |
 | 0.2.2-rc.1 及更早 | 子智能体、智能体团队、后台任务 | 团队用 `[data-team-action]` 容器锚点，其余文案兜底 |

@@ -1,43 +1,32 @@
 {
   "instance": {
-    "shell": "2.0.24-next",
-    "kernel": "0.2.2-rc.5",
-    "asarSha": "3bccf05a97aeb6be"
+    "shell": "2.0.27-next",
+    "kernel": "0.3.0-rc.1",
+    "asarSha": "fe160979be6e4799"
   },
   "headerDom": {
     "windowDrag": true,
-    "headerActionsClass": "KK6qrW",
-    "crumbsClass": "KK6qrW"
+    "headerActionsClass": "wbbnAa",
+    "crumbsClass": "wbbnAa"
   },
   "slots": {
     "conversation.session.header.actions": {
       "owners": [
         "dsh-client-ui-agent-preset#agent-preset@-10",
-        "dsh-client-ui-jobs#job-list@20",
-        "dsh-client-ui-sidebar-terminal#agent-terminals@-",
-        "dsh-client-ui-subagent#subagent-catalog@10"
+        "dsh-client-ui-sidebar-terminal#agent-terminals@-"
       ],
       "mentionedBy": [
         "dsh-client-ui-agent-preset",
-        "dsh-client-ui-jobs",
         "dsh-client-ui-sidebar-terminal",
-        "dsh-client-ui-subagent",
         "dsh-cordis-client-runner"
       ]
     },
     "conversation.session.header.actions.subagent.footer": {
-      "owners": [
-        "dsh-client-ui-agent-team#agent-team@-"
-      ],
-      "mentionedBy": [
-        "dsh-client-ui-agent-team",
-        "dsh-cordis-client-runner"
-      ]
+      "owners": [],
+      "mentionedBy": []
     },
     "conversation.session.header.lineage": {
-      "owners": [
-        "dsh-client-ui-subagent#subagent-catalog@10"
-      ],
+      "owners": [],
       "mentionedBy": [
         "dsh-client-ui-subagent",
         "dsh-cordis-client-runner"
@@ -46,13 +35,13 @@
     "conversation.session.header.utilities": {
       "owners": [
         "dsh-client-ui-schedule#schedule-catalog@-5",
-        "dsh-experimental-client-ui-forge#forge-panel@-8",
+        "dsh-client-ui-session-panel#session-panel@-10",
         "dsh-experimental-liveshare#liveshare-share@-7"
       ],
       "mentionedBy": [
         "dsh-client-ui-schedule",
+        "dsh-client-ui-session-panel",
         "dsh-cordis-client-runner",
-        "dsh-experimental-client-ui-forge",
         "dsh-experimental-liveshare"
       ]
     },
@@ -67,6 +56,56 @@
       "owners": [],
       "mentionedBy": [
         "dsh-client-ui-conversation",
+        "dsh-cordis-client-runner"
+      ]
+    },
+    "conversation.session.panel.activity.icon": {
+      "owners": [],
+      "mentionedBy": [
+        "dsh-client-ui-jobs",
+        "dsh-client-ui-subagent",
+        "dsh-cordis-client-runner",
+        "dsh-cua"
+      ]
+    },
+    "conversation.session.panel.section": {
+      "owners": [
+        "dsh-experimental-client-ui-forge#change-requests@100"
+      ],
+      "mentionedBy": [
+        "dsh-client-ui-session-panel",
+        "dsh-cordis-client-runner",
+        "dsh-experimental-client-ui-forge"
+      ]
+    },
+    "conversation.session.panel.section.actions": {
+      "owners": [
+        "dsh-experimental-client-ui-forge#forge.checkout@-"
+      ],
+      "mentionedBy": [
+        "dsh-cordis-client-runner",
+        "dsh-experimental-client-ui-forge"
+      ]
+    },
+    "conversation.session.panel.activity.item.content": {
+      "owners": [],
+      "mentionedBy": [
+        "dsh-client-ui-agent-team",
+        "dsh-client-ui-jobs",
+        "dsh-cordis-client-runner"
+      ]
+    },
+    "conversation.session.panel.activity.item.details": {
+      "owners": [],
+      "mentionedBy": [
+        "dsh-client-ui-jobs",
+        "dsh-cordis-client-runner"
+      ]
+    },
+    "conversation.session.panel.activity.item.actions": {
+      "owners": [],
+      "mentionedBy": [
+        "dsh-client-ui-subagent",
         "dsh-cordis-client-runner"
       ]
     },
@@ -86,17 +125,15 @@
     "sidebar.workspaces.directoryFlow": {
       "owners": [],
       "mentionedBy": [
-        "dsh-client-ui-directory-picker-browse",
-        "dsh-client-ui-directory-picker-native",
-        "dsh-cordis-client-runner"
+        "dsh-cordis-client-runner",
+        "dsh-host-directory-picker-auto"
       ]
     },
     "conversation.hero.workspace.directoryFlow": {
       "owners": [],
       "mentionedBy": [
-        "dsh-client-ui-directory-picker-browse",
-        "dsh-client-ui-directory-picker-native",
-        "dsh-cordis-client-runner"
+        "dsh-cordis-client-runner",
+        "dsh-host-directory-picker-auto"
       ]
     }
   },
@@ -121,21 +158,20 @@
     },
     "dsh-client-ui-agent-team": {
       "slots": [
-        "conversation.session.header.actions.subagent.footer"
+        "conversation.session.panel.activity.item.content"
       ],
       "registrations": [
-        "conversation.session.header.actions.subagent.footer#-@-",
-        "conversation.session.header.actions.subagent.footer#agent-team@-"
+        "conversation.session.panel.activity.item.content#-@-",
+        "conversation.session.panel.activity.item.content#-@-"
       ],
       "chip": {
         "popups": [],
         "activityIcons": [],
         "hasActivitySlot": false,
-        "hasStateDot": true,
+        "hasStateDot": false,
         "countDataMarkers": [],
         "i18nKeys": [
-          "row",
-          "trigger"
+          "row"
         ]
       }
     },
@@ -171,93 +207,34 @@
           "row.preparing",
           "row.running",
           "row.stopped",
+          "row.subCallsOmitted",
           "rowText",
           "rows",
           "trigger"
         ]
       }
     },
-    "dsh-client-ui-directory-picker-browse": {
-      "slots": [
-        "conversation.hero.workspace.directoryFlow",
-        "sidebar.workspaces.directoryFlow"
-      ],
-      "registrations": [
-        "conversation.hero.workspace.directoryFlow#-@-",
-        "conversation.hero.workspace.directoryFlow#-@-",
-        "sidebar.workspaces.directoryFlow#-@-",
-        "sidebar.workspaces.directoryFlow#-@-"
-      ],
-      "chip": {
-        "popups": [],
-        "activityIcons": [],
-        "hasActivitySlot": false,
-        "hasStateDot": false,
-        "countDataMarkers": [],
-        "i18nKeys": [
-          "row",
-          "rowChevron",
-          "rowIcon",
-          "rowIconSelected",
-          "rowName",
-          "rowSeat",
-          "rowSelected"
-        ]
-      }
-    },
-    "dsh-client-ui-directory-picker-native": {
-      "slots": [
-        "conversation.hero.workspace.directoryFlow",
-        "sidebar.workspaces.directoryFlow"
-      ],
-      "registrations": [
-        "conversation.hero.workspace.directoryFlow#-@-",
-        "conversation.hero.workspace.directoryFlow#-@-",
-        "sidebar.workspaces.directoryFlow#-@-",
-        "sidebar.workspaces.directoryFlow#-@-"
-      ],
-      "chip": {
-        "popups": [],
-        "activityIcons": [],
-        "hasActivitySlot": false,
-        "hasStateDot": false,
-        "countDataMarkers": [],
-        "i18nKeys": []
-      }
-    },
     "dsh-client-ui-jobs": {
       "slots": [
-        "conversation.session.header.actions"
+        "conversation.session.panel.activity.icon",
+        "conversation.session.panel.activity.item.content",
+        "conversation.session.panel.activity.item.details"
       ],
       "registrations": [
-        "conversation.session.header.actions#-@-",
-        "conversation.session.header.actions#job-list@20"
+        "conversation.session.panel.activity.icon#-@-",
+        "conversation.session.panel.activity.icon#-@-",
+        "conversation.session.panel.activity.item.content#-@-",
+        "conversation.session.panel.activity.item.content#-@-",
+        "conversation.session.panel.activity.item.details#-@-",
+        "conversation.session.panel.activity.item.details#-@-"
       ],
       "chip": {
         "popups": [],
-        "activityIcons": [
-          "IconLayersOutlineRegular"
-        ],
-        "hasActivitySlot": true,
+        "activityIcons": [],
+        "hasActivitySlot": false,
         "hasStateDot": true,
-        "countDataMarkers": [
-          "job-count"
-        ],
-        "i18nKeys": [
-          "activitySlot",
-          "count",
-          "count.idle.one",
-          "count.idle.other",
-          "row",
-          "row.collapseAria",
-          "row.expandAria",
-          "rowDot",
-          "rowLine",
-          "rowLineLive",
-          "rowSettled",
-          "rowStatic",
-          "trigger"
-        ]
+        "countDataMarkers": [],
+        "i18nKeys": []
       }
     },
     "dsh-client-ui-schedule": {
@@ -289,6 +266,61 @@
           "trigger.label",
           "trigger.one",
           "trigger.other"
+        ]
+      }
+    },
+    "dsh-client-ui-session-panel": {
+      "slots": [
+        "conversation.session.header.utilities",
+        "conversation.session.panel.section"
+      ],
+      "registrations": [
+        "conversation.session.header.utilities#-@-",
+        "conversation.session.header.utilities#session-panel@-10",
+        "conversation.session.panel.section#-@-",
+        "conversation.session.panel.section#-@0"
+      ],
+      "chip": {
+        "popups": [],
+        "activityIcons": [],
+        "hasActivitySlot": false,
+        "hasStateDot": true,
+        "countDataMarkers": [],
+        "i18nKeys": [
+          "activity.badge.total",
+          "activity.duration.days",
+          "activity.duration.hours",
+          "activity.duration.minutes",
+          "activity.duration.seconds",
+          "activity.fold.less",
+          "activity.fold.more",
+          "activity.fold.name",
+          "activity.relative.days",
+          "activity.relative.hours",
+          "activity.relative.minutes",
+          "activity.relative.months",
+          "activity.relative.now",
+          "activity.relative.years",
+          "activity.status.attention",
+          "activity.status.canceled",
+          "activity.status.done",
+          "activity.status.failed",
+          "activity.status.inactive",
+          "activity.status.running",
+          "activity.status.waiting",
+          "activity.stop",
+          "activity.stop.aria",
+          "activity.stop.confirm",
+          "activity.stop.failed",
+          "activity.stop.stopping",
+          "activity.tokens.million",
+          "activity.tokens.thousand",
+          "activity.tokens.total",
+          "count",
+          "rowBody",
+          "rowInteractive",
+          "rowLine",
+          "trigger"
         ]
       }
     },
@@ -334,44 +366,36 @@
     },
     "dsh-client-ui-subagent": {
       "slots": [
-        "conversation.session.header.actions",
-        "conversation.session.header.lineage"
+        "conversation.session.header.lineage",
+        "conversation.session.panel.activity.icon",
+        "conversation.session.panel.activity.item.actions"
       ],
       "registrations": [
-        "conversation.session.header.actions#-@-",
-        "conversation.session.header.actions#subagent-catalog@10",
         "conversation.session.header.lineage#-@-",
-        "conversation.session.header.lineage#subagent-catalog@10"
+        "conversation.session.header.lineage#-@-",
+        "conversation.session.panel.activity.icon#-@-",
+        "conversation.session.panel.activity.icon#-@-",
+        "conversation.session.panel.activity.item.actions#-@-",
+        "conversation.session.panel.activity.item.actions#-@-"
       ],
       "chip": {
         "popups": [
           "dialog"
         ],
-        "activityIcons": [
-          "IconUsersOutlineRegular"
-        ],
-        "hasActivitySlot": true,
+        "activityIcons": [],
+        "hasActivitySlot": false,
         "hasStateDot": true,
-        "countDataMarkers": [
-          "subagent-count"
-        ],
+        "countDataMarkers": [],
         "i18nKeys": [
           "activity.completed",
           "activity.inactive",
           "activity.running",
-          "activitySlot",
-          "count",
-          "count.running.one",
-          "count.running.other",
-          "count.total.one",
-          "count.total.other",
           "row",
           "rowActivitySlot",
           "switcher.aria",
           "switcherRoot",
           "switcherTitle",
-          "switcherTrigger",
-          "trigger"
+          "switcherTrigger"
         ]
       }
     },
@@ -380,10 +404,15 @@
         "conversation.hero.workspace.directoryFlow",
         "conversation.session.header",
         "conversation.session.header.actions",
-        "conversation.session.header.actions.subagent.footer",
         "conversation.session.header.corner",
         "conversation.session.header.lineage",
         "conversation.session.header.utilities",
+        "conversation.session.panel.activity.icon",
+        "conversation.session.panel.activity.item.actions",
+        "conversation.session.panel.activity.item.content",
+        "conversation.session.panel.activity.item.details",
+        "conversation.session.panel.section",
+        "conversation.session.panel.section.actions",
         "plugins.detail.section",
         "plugins.row.config",
         "sidebar.workspaces.directoryFlow"
@@ -394,12 +423,22 @@
         "conversation.session.header#-@-",
         "conversation.session.header#-@-",
         "conversation.session.header.actions#-@-",
-        "conversation.session.header.actions.subagent.footer#-@-",
         "conversation.session.header.corner#-@-",
         "conversation.session.header.corner#-@-",
         "conversation.session.header.lineage#-@-",
         "conversation.session.header.lineage#-@-",
         "conversation.session.header.utilities#-@-",
+        "conversation.session.panel.activity.icon#-@-",
+        "conversation.session.panel.activity.icon#-@-",
+        "conversation.session.panel.activity.item.actions#-@-",
+        "conversation.session.panel.activity.item.actions#-@-",
+        "conversation.session.panel.activity.item.content#-@-",
+        "conversation.session.panel.activity.item.content#-@-",
+        "conversation.session.panel.activity.item.details#-@-",
+        "conversation.session.panel.activity.item.details#-@-",
+        "conversation.session.panel.section#-@-",
+        "conversation.session.panel.section.actions#-@-",
+        "conversation.session.panel.section.actions#-@-",
         "plugins.detail.section#-@-",
         "plugins.row.config#-@-",
         "plugins.row.config#-@-",
@@ -415,14 +454,46 @@
         "i18nKeys": []
       }
     },
+    "dsh-cua": {
+      "slots": [
+        "conversation.session.panel.activity.icon"
+      ],
+      "registrations": [
+        "conversation.session.panel.activity.icon#-@-",
+        "conversation.session.panel.activity.icon#-@-"
+      ],
+      "chip": {
+        "popups": [],
+        "activityIcons": [],
+        "hasActivitySlot": false,
+        "hasStateDot": false,
+        "countDataMarkers": [],
+        "i18nKeys": [
+          "row.failed",
+          "row.failedWith",
+          "row.imageSize",
+          "row.input",
+          "row.inspect",
+          "row.output",
+          "row.preparing",
+          "row.running",
+          "row.stopped",
+          "row.title"
+        ]
+      }
+    },
     "dsh-experimental-client-ui-forge": {
       "slots": [
-        "conversation.session.header.utilities",
+        "conversation.session.panel.section",
+        "conversation.session.panel.section.actions",
         "plugins.row.config"
       ],
       "registrations": [
-        "conversation.session.header.utilities#-@-",
-        "conversation.session.header.utilities#forge-panel@-8",
+        "conversation.session.panel.section#-@-",
+        "conversation.session.panel.section#change-requests@100",
+        "conversation.session.panel.section.actions#forge.checkout@-",
+        "plugins.row.config#-@-",
+        "plugins.row.config#-@-",
         "plugins.row.config#-@-",
         "plugins.row.config#-@-"
       ],
@@ -435,16 +506,42 @@
         "hasStateDot": true,
         "countDataMarkers": [],
         "i18nKeys": [
+          "activity",
+          "activityActor",
+          "activityBody",
+          "activityClamp",
+          "activityComment",
+          "activityCommentHead",
+          "activityCompose",
+          "activityComposer",
+          "activityComposerFoot",
+          "activityComposerHint",
+          "activityComposerKeys",
+          "activityEnd",
+          "activityError",
+          "activityGlyph",
+          "activityLine",
+          "activityLines",
+          "activityMore",
+          "activityNested",
+          "activityOlder",
+          "activityRest",
+          "activitySend",
+          "activitySha",
+          "activityTag",
+          "activityText",
+          "activityTime",
           "count",
           "counts",
           "row",
           "rowAnchor",
           "rowButton",
           "rowChevron",
+          "rowCount",
           "rowIcon",
+          "rowLabel",
           "rowTrailing",
           "rowValue",
-          "rowWide",
           "rows",
           "trigger",
           "triggerChevron",
@@ -473,6 +570,26 @@
           "trigger"
         ]
       }
+    },
+    "dsh-host-directory-picker-auto": {
+      "slots": [
+        "conversation.hero.workspace.directoryFlow",
+        "sidebar.workspaces.directoryFlow"
+      ],
+      "registrations": [
+        "conversation.hero.workspace.directoryFlow#-@-",
+        "conversation.hero.workspace.directoryFlow#-@-",
+        "sidebar.workspaces.directoryFlow#-@-",
+        "sidebar.workspaces.directoryFlow#-@-"
+      ],
+      "chip": {
+        "popups": [],
+        "activityIcons": [],
+        "hasActivitySlot": false,
+        "hasStateDot": false,
+        "countDataMarkers": [],
+        "i18nKeys": []
+      }
     }
   },
   "icons": {
@@ -488,8 +605,8 @@
     "IconFolderOpenOutlineRegular": true,
     "IconListPenOutlineRegular": true,
     "IconLayersOutlineRegular": true,
-    "Modal": false,
+    "Modal": true,
     "Button": true,
-    "Switch": false
+    "Switch": true
   }
 }
