@@ -461,6 +461,37 @@ function workspaceView({ registered, list }, sessionId, props) {
   assert.deepEqual(opened.at(-1), ['workspace', alternative])
 }
 
+// The session menu, counts and workspace switch must agree, even for a pinned or renamed side chat.
+for (const prefix of ['', 'zr~abcdef01~']) {
+  const app = boot({ withData: false })
+  const { list, opened } = app
+  const main = prefix + 'main', side = prefix + 'side', child = prefix + 'child'
+  const loneSide = prefix + 'lone-side'
+  const mixed = prefix + 'mixed', onlySide = prefix + 'only-side'
+  list.byId[main] = { id: main, origin: 'user', displayTitle: 'Side conversation', updatedAt: 1 }
+  list.byId[child] = { id: child, origin: 'subagent', parentId: main, updatedAt: 2 }
+  list.byId[side] = { id: side, origin: 'side', parentId: main, displayTitle: 'Renamed', updatedAt: 3 }
+  list.byId[loneSide] = { id: loneSide, origin: 'side', parentId: prefix + 'missing', updatedAt: 4 }
+  list.pinnedSessionIds.push(side)
+  list.items.push(
+    { workspaceId: mixed, title: 'Mixed', sessionIds: [side, child, main] },
+    { workspaceId: onlySide, title: 'Side only', sessionIds: [loneSide] },
+  )
+  const { ws, ss } = workspaceView(app, main)
+  assert.deepEqual(ss.items.filter(row => row.more).map(row => row.id), [main])
+  assert.equal(ws.items.find(row => row.id === mixed).meta, '1')
+  assert.equal(ws.items.find(row => row.id === onlySide).meta, '')
+  ss.onSelect(side)
+  ws.onSelect(onlySide)
+  assert.deepEqual(opened, [['workspace', onlySide]])
+
+  const empty = workspaceView(app, loneSide)
+  assert.deepEqual(empty.ss.items.filter(row => !row.separator).map(row => [row.id, row.disabled]),
+    [['new', false], ['none', true]])
+  empty.ws.onSelect(mixed)
+  assert.deepEqual(opened.at(-1), ['session', main])
+}
+
 // When every entry is disabled, focus the menu so its label is announced and Tab closes it.
 {
   const app = boot({ withData: true })

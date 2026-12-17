@@ -19,7 +19,7 @@
 Better Session Topbar (the package and the repository are both `dsh-better-session-topbar`) is a **session-topbar enhancement plugin** for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) — pure UI enhancement, no new capabilities, no system source changes. DSH's native topbar shows only the session title (an ancestry breadcrumb) in the center, while workspace/session switching lives in the left sidebar; when the sidebar is collapsed, every switch costs extra clicks. This plugin puts the switching entry right into the topbar:
 
 - **Workspace dropdown** lists workspaces on the current session’s Host with their session counts. Click to switch, add a workspace with the host’s native folder dialog or in-app picker, or delete a workspace.
-- **Session dropdown** — all sessions of the current workspace with relative timestamps, one-click switch, plus "New session".
+- **Session dropdown** lists regular sessions in the current workspace with relative timestamps. You can switch sessions or start a new one. The list, workspace counts, and automatic session selection when switching workspaces all exclude side conversations and subagent sessions.
 - **Session panel** controls for subagents, teams and jobs stay native on DSH 0.3. Older hosts with these controls in the header still get responsive buttons.
 - **Two narrow-screen displays** — when the row truly runs out of room, pick **Breadcrumb** (folds to icons; every level stays clickable) or **Session title** (the row keeps only the title). Each option's trade-off is written next to it on the plugin page.
 
