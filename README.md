@@ -158,8 +158,8 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 - **包名只能 ASCII，且三处必须同名** —— `package.json` 的 `name`、`cordis.patch.yml` 的行 id、`lib/client.js` 里 `__ModuleLoader__.load({ id })` 的 id 是同一个字符串：宿主按包名解析 bundle 并把工厂投递给浏览器，浏览器再按同 key 等待，不一致就是「永远等不到 / 导入失败」。界面上的中文名（更好的会话顶栏）只走 `locale/*.json` 的 `meta.title` 与 host 半的 `name` 显示串。**中文包名走不通**：实测 `npm install` 直接 `EINVALIDPACKAGENAME`（`name can only contain URL-friendly characters`），而 profile 的每一次 `dsh plugin add/remove` 都要过 npm。
 - **改包名后运行中的宿主不会自己收敛** —— profile 里 `dependencies` / `dsh.profile.bundles` / patch 行 id / `node_modules` 链接改完，磁盘状态就对了；但运行中的宿主仍组合着旧行（旧 bundle 的组合行不会因 `bundles` 移除而卸载），页面刷新会报「加载插件失败 / 1 条未激活 … 导入失败」，patch 里写 `disabled: true` 也压不住。**必须重启一次 app**（重启后旧行自然消失）。
 - **加一个设置项要动两处** —— host 半 `index.js` 的 `Config` schema 里声明字段并标 `.volatile()`（**只有 volatile 字段会进表单**，一个都没有时整行不出现）；客户端半在 `BstSettingsPage` 里加控件，读 `configForms.get(行 id)` 的快照、写同一个实例的 `set(field, value)`。顶栏那边读的是共享的 `bstSettings`，设置一变就重算。
-- **调整折叠宽度**时同步检查 `crumbTextWidth` 和按钮样式。函数按展开时的级数、图标、两个下拉箭头和圆点计算所需宽度。普通两级需要 248px，增加一级子智能体后需要 371px。折叠后要多出 `CRUMB_TEXT_ADD`（136px）才展开，避免反复切换。
-- **长标题**超过单级宽度上限时保留省略号。折叠取决于整行可用宽度，`ICONIC_TEXT_FLOOR` 为每级预留 80px 文本空间。
+- **分屏折叠**按扣除同排其他控件和间距后留给面包屑的宽度计算。RC2 普通会话低于 160px 时进入所选窄屏模式，恢复到 168px 时重新显示两级文字。可用宽度为 160px 时，工作区按钮最多占 74px。之后每增加 2px 可用空间，上限增加 1px，最多 420px。工作区名称较短时，会话标题可以使用剩余空间。两个名称都可以用省略号截断。
+- **多级会话**由 `crumbTextWidth` 按层级和图标计算宽度。RC2 的三级会话低于 371px 折叠，恢复到 379px 时展开。仍需切换原生控件显示方式的旧版顶栏沿用 136px 的展开余量。
 - **新增层级**时检查 `bstSessionChain` 和折叠后的图标。工作区和子智能体在展开时有图标，普通会话在折叠时才显示会话图标。
 - **下拉必须 portal 到 `document.body`** —— 原地渲染会落在顶栏槽位里，被应用外壳的层叠上下文压住：外壳/聊天内容（含第三方插件注入的「复制」按钮）会盖在下拉上面，列表首行也可能被侧栏网格盖住。原生 `Menu` 的 `portal: true` 就是同一个理由。
 - **行动作行别用原生文案（当组合里有「手机口袋」类插件时）** —— 实测 `dsh-pocket` 2.11.0 的 `hideWsEntries` 会全局扫描 `[role=menuitem]/[role=option]/li/button/a`，按文本**精确匹配** `添加工作区` / `Add workspace` 后写 `display:none`，并挂 MutationObserver 让新插入的节点同样被隐藏；沿用原生文案的那一行会被一并吃掉，看起来就是「下拉里少了一行」。改自有文案（`新建工作区` / `New workspace`）即可避开。本机组合里没有该插件，所以当前刻意用回原生文案（用户要求）；若哪天装了它，把行动作行改成自有文案。

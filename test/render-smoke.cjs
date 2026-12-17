@@ -29,7 +29,7 @@ const ReactStub = {
   useReducer: (reducer, init) => [init, () => {}],
 }
 
-function boot({ withMenus, withData, language = 'zh' }) {
+function boot({ withMenus, withData, language = 'zh', narrowMode = 'crumb' }) {
   const primitives = new Proxy({}, { get: () => (props) => ({ type: 'stub', props }) })
   const modules = {
     react: ReactStub,
@@ -79,7 +79,7 @@ function boot({ withMenus, withData, language = 'zh' }) {
   const configForms = {
     get: () => ({
       subscribe: () => () => {},
-      getSnapshot: () => ({ status: 'ready', writable: true, value: { narrowMode: 'crumb', probeLog: false } }),
+      getSnapshot: () => ({ status: 'ready', writable: true, value: { narrowMode, probeLog: false } }),
       set: async () => true,
     }),
   }
@@ -624,8 +624,8 @@ const sameKeys = (a, b) => a.size === b.size && [...a].every((key) => b.has(key)
 assert.ok(!src.includes('\r\n'), 'lib/client.js must use LF line endings (see docs/experience/08)')
 
 // Check both legacy header controls and the RC2 Session panel layout.
-for (const modern of [false, true]) {
-  const { registered, list } = boot({ withMenus: true, withData: true })
+for (const [modern, narrowMode] of [[false, 'crumb'], [true, 'crumb'], [true, 'title']]) {
+  const { registered, list } = boot({ withMenus: true, withData: true, narrowMode })
   let insertions = 0
   let headerScans = 0
   let documentScans = 0
@@ -761,6 +761,8 @@ for (const modern of [false, true]) {
     const tree = renderCrumb(registered, list, { useSessions: select => select({ ...list, projectionsBySession }) })
     const root = collectType(tree, 'div').find((element) => element.props.className === 'bst-crumbs')
     const setLevels = (element) => {
+      if (element.props['data-bst-pair'] === undefined) delete crumb.dataset.bstPair
+      else crumb.dataset.bstPair = element.props['data-bst-pair']
       const levels = collectType(element, 'button').map(({ props }) => ({
         dataset: { bstCrumb: props['data-bst-crumb'] },
         classList: { contains: name => props.className.split(' ').includes(name) },
@@ -781,7 +783,7 @@ for (const modern of [false, true]) {
     if (modern) {
       assert.equal(headerScans, 0, 'a dialog in a modern header is not a subagent control')
       assert.equal(insertions, 0)
-      assert.equal(style.get('--bst-crumb-max'), '302px', 'two visible items consume two flex gaps')
+      assert.equal(style.get('--bst-crumb-max'), '316px', 'two visible items consume two flex gaps')
       const resizeWithSpace = space => {
         const width = space + 2 * (120 + 8) // two adjacent controls and their gaps
         header.clientWidth = header.scrollWidth = width
@@ -789,24 +791,50 @@ for (const modern of [false, true]) {
         resize()
         flushFrame()
       }
-      resizeWithSpace(248)
+      const checkPair = (space, collapsed) => {
+        resizeWithSpace(space)
+        assert.equal(crumb.dataset.bstNarrow, collapsed && narrowMode === 'title' ? 'title' : undefined)
+        assert.equal(iconic, collapsed && narrowMode === 'crumb' ? 'ws s1' : '', `${narrowMode} at ${space}px`)
+        if (!collapsed) {
+          const workspaceMax = parseFloat(style.get('--bst-crumb-max'))
+          // The workspace does not shrink. Even a very long name must leave 48px of title
+          // after the dot and gaps (8.4), button padding (14), and chevron with gap (15).
+          assert.ok(workspaceMax >= 74 && space - workspaceMax - 8.4 - 14 - 15 >= 48)
+        }
+      }
+      for (const space of [300, 240, 230, 220, 175, 168, 160]) checkPair(space, false)
+      checkPair(159, true)
+      if (narrowMode === 'crumb') {
+        const folded = collectType(renderCrumb(registered, list), 'button')
+        assert.ok(folded.every(b => b.props.className.includes('bst-crumb-iconic')
+          && collectType(b, 'span').some(el => el.props.className === 'bst-crumb-icon')))
+      }
+      checkPair(167, true)
+      for (const space of [168, 175, 220, 230, 240, 300]) checkPair(space, false)
+      checkPair(120, true)
+      crumb.clientWidth = 98 // the folded element stays small while its parent grows
+      checkPair(230, false)
+      for (let pass = 0; pass < 3; pass += 1) checkPair(230, false)
+      assert.equal(style.get('--bst-crumb-max'), '109px')
+      // A sibling disappears while the header width stays fixed.
+      checkPair(150, true)
+      team.display = 'none'
+      mutate([{ type: 'childList', addedNodes: [], removedNodes: [team] }])
+      flushFrame()
       assert.equal(iconic, '')
-      resizeWithSpace(247)
-      assert.equal(iconic, 'ws s1')
-      const folded = collectType(renderCrumb(registered, list), 'button')
-      assert.ok(folded.every(b => b.props.className.includes('bst-crumb-iconic')
-        && collectType(b, 'span').some(el => el.props.className === 'bst-crumb-icon')))
-      assert.equal(style.get('--bst-crumb-max'), '150px')
-      resizeWithSpace(383)
-      assert.equal(iconic, 'ws s1')
-      resizeWithSpace(384)
-      assert.equal(iconic, '')
+      assert.equal(crumb.dataset.bstNarrow, undefined)
+      team.display = 'flex'
+      if (narrowMode === 'title') continue
+
       list.byId.child = { id: 'child', origin: 'subagent', parentId: 's1', displayTitle: 'Child' }
-      setLevels(renderCrumb(registered, list, { sessionId: 'child' }))
+      const childTree = renderCrumb(registered, list, { sessionId: 'child' })
+      setLevels(collectType(childTree, 'div').find(el => el.props.className === 'bst-crumbs'))
       resizeWithSpace(371)
       assert.equal(iconic, '')
       resizeWithSpace(370)
       assert.equal(iconic, 'ws s1 child')
+      resizeWithSpace(379)
+      assert.equal(iconic, '')
       assert.equal(headerScans, 0)
       continue
     }
