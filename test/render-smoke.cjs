@@ -211,6 +211,69 @@ function workspaceView({ registered, list }, sessionId, props) {
   }
 }
 
+// Check the injected breadcrumb styles separately from menu and native panel styles.
+{
+  const originalDocument = globalThis.document
+  const styles = []
+  try {
+    globalThis.document = {
+      createElement: () => ({ dataset: {} }),
+      head: { append: tag => styles.push(tag.textContent) },
+    }
+    boot({ withData: true })
+  } finally {
+    globalThis.document = originalDocument
+  }
+  const css = styles.find(style => style.includes('.bst-crumbs{'))
+  const declarations = selector => css.split(selector + '{')[1].split('}')[0]
+  const button = declarations('.bst-crumb-btn')
+  for (const value of ['font-size:12px', 'font-weight:400', 'line-height:18px', 'min-height:28px', 'var(--dsw-alias-label-tertiary)']) {
+    assert.ok(button.includes(value), value)
+  }
+  assert.ok(declarations('.bst-crumb-current').includes('var(--dsw-alias-label-secondary)'))
+  assert.ok(declarations('.bst-sep').includes('var(--dsw-alias-label-caption)'))
+  assert.ok(declarations('.bst-crumb-text').includes('text-overflow:ellipsis'))
+}
+
+// Keep both menus reachable, including when the session title is too long to fit.
+{
+  const app = boot({ withData: true })
+  const title = '侧边对话重启后是否保留'.repeat(10)
+  app.list.byId.s1.displayTitle = title
+  const { useState } = ReactStub
+  const states = []
+  let index
+  const render = () => {
+    index = 0
+    return workspaceView(app, 's1', { renderSlot: () => ({ type: 'host-icon' }) })
+  }
+  try {
+    ReactStub.useState = (initial) => {
+      const i = index++
+      if (!(i in states)) states[i] = useState(initial)[0]
+      return [states[i], value => { states[i] = typeof value === 'function' ? value(states[i]) : value }]
+    }
+    const { buttons } = render()
+    assert.equal(collectType(buttons[0], 'host-icon').length, 1)
+    assert.equal(buttons[1].props.title, title)
+    assert.equal(buttons[1].props['aria-label'], title)
+    assert.deepEqual(collectType(buttons[1], 'span').map(el => el.props.className), ['bst-crumb-text'])
+    for (const button of buttons) {
+      assert.equal(button.props['aria-haspopup'], 'menu')
+      assert.equal(button.kids.find(el => el?.props.className === 'bst-chev').props.size, 12)
+    }
+    buttons[0].props.onClick()
+    assert.equal(render().ws.open, true)
+    buttons[1].props.onClick()
+    assert.equal(render().ws.open, false)
+    assert.equal(render().ss.open, true)
+    buttons[1].props.onClick()
+    assert.equal(render().ss.open, false)
+  } finally {
+    ReactStub.useState = useState
+  }
+}
+
 // A reload may initially publish only the local workspace, then unrelated rows, then the owner.
 {
   const app = boot({ withMenus: true, withData: true })
@@ -326,6 +389,13 @@ function workspaceView({ registered, list }, sessionId, props) {
     { workspaceId: 'zr~abcd1234~wrong', title: 'Other', sessionIds: [child] },
     { workspaceId: 'zr~abcd1234~right', title: 'Root workspace', sessionIds: [root] },
   )
+  const childTree = renderCrumb(app.registered, list, { sessionId: child })
+  const separators = collectType(childTree, 'span').filter(el => el.props.className === 'bst-sep')
+  assert.equal(separators.length, 2)
+  assert.ok(separators.every(el => el.props['aria-hidden'] && !el.kids.length))
+  assert.deepEqual(separators.map(el => el.props['data-bst-sep-first']), ['', undefined])
+  const childButton = collectType(childTree, 'button').find(el => el.props['data-bst-crumb'] === child)
+  assert.ok(collectType(childButton, 'span').some(el => el.props.className === 'bst-crumb-icon'))
   assert.equal(workspaceView(app, child).button.props.title, 'Root workspace')
   list.items.pop()
   const detached = workspaceView(app, child)
@@ -678,13 +748,26 @@ for (const modern of [false, true]) {
   }
   const originalGlobals = Object.fromEntries(Object.keys(browser).map((key) => [key, globalThis[key]]))
   const originalUseLayoutEffect = ReactStub.useLayoutEffect
+  const originalUseState = ReactStub.useState
+  let iconic = ''
   const cleanups = []
   try {
     ReactStub.useLayoutEffect = (effect) => effects.push(effect)
+    if (modern) ReactStub.useState = init => init === ''
+      ? [iconic, update => { iconic = update(iconic) }]
+      : originalUseState(init)
     const members = [{ id: 's1' }, { id: 'worker', phase: 'active' }]
     const projectionsBySession = { s1: { values: { agentTeam: { members } } } }
     const tree = renderCrumb(registered, list, { useSessions: select => select({ ...list, projectionsBySession }) })
     const root = collectType(tree, 'div').find((element) => element.props.className === 'bst-crumbs')
+    const setLevels = (element) => {
+      const levels = collectType(element, 'button').map(({ props }) => ({
+        dataset: { bstCrumb: props['data-bst-crumb'] },
+        classList: { contains: name => props.className.split(' ').includes(name) },
+      }))
+      crumb.querySelectorAll = selector => selector === '.bst-crumb-btn' ? levels : []
+    }
+    if (modern) setLevels(root)
     root.props.ref.current = crumb
     Object.assign(globalThis, browser)
     win.addEventListener = () => {}
@@ -699,12 +782,31 @@ for (const modern of [false, true]) {
       assert.equal(headerScans, 0, 'a dialog in a modern header is not a subagent control')
       assert.equal(insertions, 0)
       assert.equal(style.get('--bst-crumb-max'), '302px', 'two visible items consume two flex gaps')
-      header.clientWidth = 390
-      header.scrollWidth = 390
-      header.getBoundingClientRect = () => ({ left: 0, width: 390, right: 390 })
-      resize()
-      flushFrame()
+      const resizeWithSpace = space => {
+        const width = space + 2 * (120 + 8) // two adjacent controls and their gaps
+        header.clientWidth = header.scrollWidth = width
+        header.getBoundingClientRect = () => ({ left: 0, width, right: width })
+        resize()
+        flushFrame()
+      }
+      resizeWithSpace(248)
+      assert.equal(iconic, '')
+      resizeWithSpace(247)
+      assert.equal(iconic, 'ws s1')
+      const folded = collectType(renderCrumb(registered, list), 'button')
+      assert.ok(folded.every(b => b.props.className.includes('bst-crumb-iconic')
+        && collectType(b, 'span').some(el => el.props.className === 'bst-crumb-icon')))
       assert.equal(style.get('--bst-crumb-max'), '150px')
+      resizeWithSpace(383)
+      assert.equal(iconic, 'ws s1')
+      resizeWithSpace(384)
+      assert.equal(iconic, '')
+      list.byId.child = { id: 'child', origin: 'subagent', parentId: 's1', displayTitle: 'Child' }
+      setLevels(renderCrumb(registered, list, { sessionId: 'child' }))
+      resizeWithSpace(371)
+      assert.equal(iconic, '')
+      resizeWithSpace(370)
+      assert.equal(iconic, 'ws s1 child')
       assert.equal(headerScans, 0)
       continue
     }
@@ -765,6 +867,7 @@ for (const modern of [false, true]) {
       for (const cleanup of cleanups.reverse()) cleanup()
     } finally {
       ReactStub.useLayoutEffect = originalUseLayoutEffect
+      ReactStub.useState = originalUseState
       Object.assign(globalThis, originalGlobals)
       delete win.addEventListener
       delete win.removeEventListener

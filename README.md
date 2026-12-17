@@ -12,7 +12,7 @@
 
 <p align="center"><sub>简体中文 · <a href="README.en.md">English</a></sub></p>
 
-<h3 align="center">把 DSH 顶栏的会话标题换成「工作区 / 会话」两级面包屑，切换入口直接放在顶栏</h3>
+<h3 align="center">在 DSH 顶栏直接切换工作区和会话</h3>
 
 <p align="center"><a href="#安装"><ins><code>dsh plugin --profile web add dsh-better-session-topbar</code></ins></a></p>
 
@@ -61,10 +61,10 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 
 | 能力 | 说明 |
 | --- | --- |
-| 多级面包屑 | 顶栏左侧以「工作区 / 会话」展示当前位置，两侧各自展开下拉列表；进入子智能体会话时自动扩展为「工作区 / 父会话 / 子智能体会话」（祖先级可点跳回）。 |
-| 逐级自适应图标态 | 某一级被挤到读不出内容（可见宽度 < 80px ≈ 5 个汉字）→ 只收这一级；整条溢出 → 全部收成图标（防止被窗口边缘裁掉）。图标按级取、且全部是官方组件：工作区＝`IconFolderCloseRegular`、普通会话级＝`IconQueueOutlineRegular`、子智能体级＝`IconUsersOutlineRegular`（官方对「子智能体」的表述，与顶栏那枚 chip 同源）；窄屏标题态里被压成图标的那一级（父会话）＝`IconChevronsUpDownOutlineRegular`；完整标题仍在悬停提示与可访问名里。窗口宽、只是标题超过该级上限时保留截断文本（比一个图标信息量大）。`/` 分隔始终保留 —— 图标态下层级顺序靠它读出来。 |
+| 多级面包屑 | “工作区 · 会话”使用 12px 常规字，两个下拉箭头始终可见。工作区优先显示 Host 图标，没有图标提供方时使用文件夹。进入子智能体会话后，点击父会话可返回，点击末级可切换同级子智能体。 |
+| 标题与图标 | 普通会话展开时只显示标题和下拉箭头。长标题以省略号截断，悬停提示和可访问名称保留全名。面包屑模式下空间不足时，各级一起折叠为图标，层级之间保留圆点。 |
 | 逐级压缩 | 顶栏放不下时按固定次序让位：三枚原生 chip（子智能体 / 智能体团队 / 后台任务）先 `full → count`（文字换成 `(N)`）→ **面包屑整条收成图标**（统计数留着，长标题最不值钱）→ chip 再 `count → icon`。判据是实测的可用宽度，不记顶栏宽度做滞回 —— 标题变短、chip 消失后会自己展开回来。 |
-| 窄屏显示方式 | 插件详情页二选一：**面包屑模式**（默认，保留「工作区 / 会话」层级，收成图标后仍可逐级点开切换，代价是最窄时只剩图标、标题全文要悬停或点开才看得到）或**标题模式**（整行只留当前会话标题，子智能体会话保留「父 / 当前」，长标题更完整，代价是工作区与切换收进下拉、极窄时父级变成上下箭头图标）。两种选择都在同一个折叠点上生效，切换即时预览。 |
+| 窄屏显示方式 | 在插件详情页选择**面包屑模式**（默认）可保留各级入口。选择**标题模式**会隐藏工作区和第一个圆点，为会话标题留出更多空间。子智能体会话仍保留父级入口。 |
 | 三枚 chip 同构 | 子智能体 / 智能体团队 / 后台任务统一成「图标 · 文字 · (N) · 圆环 · 箭头」：12px/18 字号、`3px 7px` 内距、5px 间距、28px 高、14px 图标、12px 箭头、圆角与悬停填充一致；图标一律用官方的（0.2.2-rc.3 起官方两枚自带 14px 图标，插件不再自绘、也不挪动官方子节点顺序）；团队那枚的成员数与运行中圆环由插件补（圆环与官方 spinner 同相）。官方对这三枚的摆法改过两次：0.2.2-rc.3 把团队挪去任务板（顶栏剩两枚），0.2.3 起三枚**全部**搬进会话面板（顶栏一枚不剩）—— 装饰只对还把它们放在顶栏的内核生效（见「已知限制」）。 |
 | 工作区下拉 | 工作区列表（含会话数元信息）、添加工作区（交给宿主目录选择，与侧栏 + 一致）、行内「更多」：重命名 / 删除工作区（宿主菜单，按权限显示）。 |
 | 会话下拉 | 当前工作区的会话列表（含相对时间元信息）、新建会话、行内「更多」：置顶 / 重命名 / 分支 / 复制 Session ID / 归档会话（宿主菜单，按权限显示）。 |
@@ -87,7 +87,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 
 ![会话更多菜单](docs/screenshots/session-more-menu.png)
 
-**子智能体层级面包屑**——进入子智能体会话时自动扩展为「工作区 / 父会话 / 子智能体会话」，祖先级可点跳回，末级点开是兄弟子智能体：
+**子智能体层级面包屑**展示工作区、父会话和子智能体会话。
 
 ![子智能体面包屑](docs/screenshots/subagent-crumb.png)
 
@@ -101,7 +101,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 
 ## 使用
 
-安装后，打开任意会话，顶栏中央即显示「工作区 / 会话」面包屑：
+打开会话后，顶栏显示“工作区 · 会话”。
 
 - 点击**工作区**一侧：展开工作区下拉（顶部为「添加工作区」）。
 - 点击**会话**一侧：展开会话下拉（顶部为「新建会话」）。
@@ -154,13 +154,13 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 - **schema 依赖 schemastery（peer）** —— host 半的 `Config` 用 `@deepseek-ai/schemastery` 构造，`package.json` 里声明为 peerDependencies。**以 junction/symlink 安装时**要注意：Node 按真实路径解析，插件会找不到 `node_modules/@deepseek-ai/schemastery` —— 需要在仓库自身或**上层目录**能解析到它（本机开发树的上一层 `plugins/node_modules` 就提供了它，所以仓库自己的 `node_modules/@deepseek-ai` 是空的也照常加载）；真目录安装（`dsh plugin add`）不需要这一步。
 - **窄屏模式是枚举不是布尔** —— `narrowMode` 取 `'crumb' | 'title'`（host 端 `z.union([z.const(...), z.const(...)])`）。1.3.4 及更早存的是布尔 `narrowTitle`，字段改名后旧值会被 schema 丢弃，升级后回到默认「面包屑模式」，去详情页重选即可。
 - **选择器为什么不用 SegmentedControl** —— 原生 `SegmentedControl` 是 tablist→panel 语义（每个选项带 `aria-controls` 指向面板），这里没有面板，用它就会产出悬空的 `aria-controls`。详情页的两选一改用与 DSH 设置页「外观」三选一同一套方块（thumbnail/cube）：`.5px` 描边、`--dsw-radius-xl`、选中换 `--dsw-alias-bg-module-platform` + `--dsw-static-neutral-bluish-400`，`aria-pressed` 表达选择。
-- **窄屏标题态的几个不变量** —— ① 工作区级靠 `data-bst-level="ws"` 用 `display:none` 藏起，**不要**改成不渲染（`crumbNeed` 按 `.bst-crumb-btn` 数量推导，删掉会让阈值 285→151，出现「藏起来→放得下→再显示」的翻动）；② 这一态强制文本（`setIconic('')`），否则阶梯会把末级收成图标，与「标题」的语义冲突；③ 会话图标由 `span.bst-crumb-icon` 包着，只有标题态隐藏它，宽屏面包屑保留；④ 子智能体会话的「父 / 当前」在标题态还会再压一次：`per` 触底（=150）时父级变成原生上下箭头图标、宽度让给当前标题，`per` 回到 190 才展开 —— 图标是**例外**（`.bst-crumb-iconic .bst-crumb-icon` 在标题态要放回来），否则压缩后只剩一个空按钮。
+- **窄屏标题模式**用 `display:none` 隐藏工作区和第一个圆点，保留 DOM 以稳定测量结果。当前会话始终显示文本。每级宽度预算 `per` 降到 150px 时，父会话收为上下箭头，回到 190px 时重新显示标题。
 - **包名只能 ASCII，且三处必须同名** —— `package.json` 的 `name`、`cordis.patch.yml` 的行 id、`lib/client.js` 里 `__ModuleLoader__.load({ id })` 的 id 是同一个字符串：宿主按包名解析 bundle 并把工厂投递给浏览器，浏览器再按同 key 等待，不一致就是「永远等不到 / 导入失败」。界面上的中文名（更好的会话顶栏）只走 `locale/*.json` 的 `meta.title` 与 host 半的 `name` 显示串。**中文包名走不通**：实测 `npm install` 直接 `EINVALIDPACKAGENAME`（`name can only contain URL-friendly characters`），而 profile 的每一次 `dsh plugin add/remove` 都要过 npm。
 - **改包名后运行中的宿主不会自己收敛** —— profile 里 `dependencies` / `dsh.profile.bundles` / patch 行 id / `node_modules` 链接改完，磁盘状态就对了；但运行中的宿主仍组合着旧行（旧 bundle 的组合行不会因 `bundles` 移除而卸载），页面刷新会报「加载插件失败 / 1 条未激活 … 导入失败」，patch 里写 `disabled: true` 也压不住。**必须重启一次 app**（重启后旧行自然消失）。
 - **加一个设置项要动两处** —— host 半 `index.js` 的 `Config` schema 里声明字段并标 `.volatile()`（**只有 volatile 字段会进表单**，一个都没有时整行不出现）；客户端半在 `BstSettingsPage` 里加控件，读 `configForms.get(行 id)` 的快照、写同一个实例的 `set(field, value)`。顶栏那边读的是共享的 `bstSettings`，设置一变就重算。
-- **调整压缩阶梯** —— 阶梯是 `full → count → 图标 → icon`，阈值三个常量：`CRUMB_LEVEL_COST` / `CRUMB_SEP_COST`（按当前级数推出 `crumbNeed`，两级=285）、`CRUMB_ICON_NEED`（160，跌到它才把 chip 压成图标）、`CRUMB_TEXT_ADD`（136，展开的回差）。改字号 / padding / 图标尺寸要跟着重算，别写死某个整数。**不要**拿 `header.clientWidth` 做滞回：折叠往往由内容变化（改名、新 chip）引起，按 header 宽度记基准就再也解不开。三枚 chip 的度量在 `button[data-bst-chip]` 那组样式里，装饰（统计数、圆环、圆点的顺序）由 `data-bst-chip-*` 标记驱动。
-- **调整图标态阈值** —— 阈值是 `ICONIC_TEXT_FLOOR`（≈5 个汉字宽）：某级文本被截断且可见宽度低于它、或整条面包屑溢出，才换图标。两个坑：① 别用「标题超过该级 `max-width`」当判据 —— 那在宽窗口下也会命中（长标题本来就超上限），界面会莫名其妙地到处变图标；② 别假设"文本一定会被挤" —— 顶栏容器默认不可收缩，溢出会表现为被窗口边缘裁掉（见 `has(.bst-crumbs)` 那条让容器可收缩的样式）。
-- **给链上加一级** —— 只改 `bstSessionChain`（数据）即可；渲染端逐级同一段代码，图标按 `node.subagent` 取（子智能体级＝上下双箭头，其余＝会话字形），所以任何链长都不会出现「某级没有图标」的空洞。
+- **调整折叠宽度**时同步检查 `crumbTextWidth` 和按钮样式。函数按展开时的级数、图标、两个下拉箭头和圆点计算所需宽度。普通两级需要 248px，增加一级子智能体后需要 371px。折叠后要多出 `CRUMB_TEXT_ADD`（136px）才展开，避免反复切换。
+- **长标题**超过单级宽度上限时保留省略号。折叠取决于整行可用宽度，`ICONIC_TEXT_FLOOR` 为每级预留 80px 文本空间。
+- **新增层级**时检查 `bstSessionChain` 和折叠后的图标。工作区和子智能体在展开时有图标，普通会话在折叠时才显示会话图标。
 - **下拉必须 portal 到 `document.body`** —— 原地渲染会落在顶栏槽位里，被应用外壳的层叠上下文压住：外壳/聊天内容（含第三方插件注入的「复制」按钮）会盖在下拉上面，列表首行也可能被侧栏网格盖住。原生 `Menu` 的 `portal: true` 就是同一个理由。
 - **行动作行别用原生文案（当组合里有「手机口袋」类插件时）** —— 实测 `dsh-pocket` 2.11.0 的 `hideWsEntries` 会全局扫描 `[role=menuitem]/[role=option]/li/button/a`，按文本**精确匹配** `添加工作区` / `Add workspace` 后写 `display:none`，并挂 MutationObserver 让新插入的节点同样被隐藏；沿用原生文案的那一行会被一并吃掉，看起来就是「下拉里少了一行」。改自有文案（`新建工作区` / `New workspace`）即可避开。本机组合里没有该插件，所以当前刻意用回原生文案（用户要求）；若哪天装了它，把行动作行改成自有文案。
 - **「添加工作区」完全交给宿主，插件不自绘面板** —— 侧栏 `WorkspacePickFlow` 是 `addOnly:true`，`open` 升起后直接展开 `sidebar.workspaces.directoryFlow`，由宿主的 occupant 决定交互：native 后端（win32/darwin 本地）是官方 renderless 的 `NativeDirectoryFlow`，直接弹系统「选择文件夹」；browse 后端是官方应用内面板。插件只调 `workspace.add`。槽空（极少见）时兜底：preload 桥 `__DSH_DIRECTORY_PICKER__` → `uiWorkspace.pickDirectory()` → 明确报错；不自绘面板、不降级成路径输入。1.5.0 起删除了旧的自绘面板与 `priority:-1` 接管。探针日志搜 `[bst-picker]` 能看到走的是宿主流程还是兜底。
