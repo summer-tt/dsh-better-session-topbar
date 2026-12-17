@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.6+1.4] - 2026-12-17
+
+- Use lighter 12 px labels for the workspace and session, separated by a dot. Keep the Host icon and both dropdown arrows visible. Show the ordinary session icon only when the breadcrumb collapses.
+- Give long session titles more room, keep the full name accessible, and draw the keyboard focus outline inside the button.
+
 ## [2.0.6+1.3] - 2026-12-16
 
 - Leave Session panel buttons alone on DSH 0.3. Count visible flex items inside slot wrappers when sizing breadcrumbs and exclude the dropdown from window dragging.
