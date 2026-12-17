@@ -809,11 +809,22 @@ for (const [modern, narrowMode] of [[false, 'crumb'], [true, 'crumb'], [true, 't
         assert.ok(folded.every(b => b.props.className.includes('bst-crumb-iconic')
           && collectType(b, 'span').some(el => el.props.className === 'bst-crumb-icon')))
       }
+      // The right panel can leave the folded pair less than its natural 98.4px.
+      const tightCases = [
+        [100, undefined], [98, 'arrows'], [80.42, 'arrows'], [64.5, 'arrows'],
+        [64, 'icons'], [50.42, 'icons'], [48, 'icons'],
+        [47, 'session'], [35.42, 'session'], [20.42, 'session'],
+      ]
+      for (const [space, layout] of [...tightCases, ...tightCases.slice().reverse()]) {
+        checkPair(space, true)
+        assert.equal(crumb.dataset.bstTight, narrowMode === 'crumb' ? layout : undefined, `${space}px`)
+      }
       checkPair(167, true)
       for (const space of [168, 175, 220, 230, 240, 300]) checkPair(space, false)
-      checkPair(120, true)
+      checkPair(35, true)
       crumb.clientWidth = 98 // the folded element stays small while its parent grows
       checkPair(230, false)
+      assert.equal(crumb.dataset.bstTight, undefined)
       for (let pass = 0; pass < 3; pass += 1) checkPair(230, false)
       assert.equal(style.get('--bst-crumb-max'), '109px')
       // A sibling disappears while the header width stays fixed.
@@ -833,6 +844,8 @@ for (const [modern, narrowMode] of [[false, 'crumb'], [true, 'crumb'], [true, 't
       assert.equal(iconic, '')
       resizeWithSpace(370)
       assert.equal(iconic, 'ws s1 child')
+      resizeWithSpace(50)
+      assert.equal(crumb.dataset.bstTight, undefined, 'two-level rules must not hide the parent control')
       resizeWithSpace(379)
       assert.equal(iconic, '')
       assert.equal(headerScans, 0)
