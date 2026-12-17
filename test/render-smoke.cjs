@@ -72,7 +72,8 @@ function boot({ withMenus, withData, language = 'zh', narrowMode = 'crumb' }) {
   const locale = {
     register: (name, texts) => { dictionaries.set(name, texts[language]) },
     subscribe: () => () => {},
-    bind: (name) => (key) => dictionaries.get(name)?.[key] ?? key,
+    bind: (name) => (key, params) => (dictionaries.get(name)?.[key] ?? key)
+      .replace(/\{(\w+)\}/g, (token, field) => params?.[field] ?? token),
   }
   const opened = []
   const shortcuts = { invoke: () => {}, catalog: { subscribe: () => () => {}, getSnapshot: () => [] } }
@@ -233,6 +234,120 @@ function workspaceView({ registered, list }, sessionId, props) {
   assert.ok(declarations('.bst-crumb-current').includes('var(--dsw-alias-label-secondary)'))
   assert.ok(declarations('.bst-sep').includes('var(--dsw-alias-label-caption)'))
   assert.ok(declarations('.bst-crumb-text').includes('text-overflow:ellipsis'))
+  const menu = styles.find(style => style.includes('.bst-list{'))
+  const select = menu.split('.bst-item-select{')[1].split('}')[0]
+  for (const value of ['min-height:30px', 'font-size:12px', 'line-height:18px', 'font-weight:400']) {
+    assert.ok(select.includes(value), value)
+  }
+  assert.match(menu, /\.bst-item-meta\{[^}]*font-size:11px/)
+  assert.match(menu, /\[aria-current="true"\] \.bst-item-icon::before\{[^}]*width:6px;height:6px/)
+  assert.match(menu, /\.bst-item-title\{[^}]*text-overflow:ellipsis/)
+}
+
+// Keep empty workspaces selectable. Count exactly the sessions in the visible list.
+{
+  const { registered, list } = boot({ withData: true, withMenus: true })
+  list.byId.s1.updatedAt = Date.now() - 7200000
+  list.byId.s1.displayTitle = '很长的会话名称'.repeat(20)
+  list.byId.archived = { id: 'archived' }
+  list.byId.empty = { id: 'empty', blank: true }
+  list.byId.child = { id: 'child', origin: 'subagent', parentId: 's1', displayTitle: 'Child' }
+  list.archivedSessionIds.push('archived')
+  list.items.push({ workspaceId: 'w2', title: 'Only hidden sessions', sessionIds: ['archived', 'empty', 'missing'] })
+  list.items[0].sessionIds.push('child')
+  const lists = collectLists(renderCrumb(registered, list))
+  const ws = itemsOf(lists, 'add')
+  const ss = itemsOf(lists, 'new')
+  const sub = collectLists(renderCrumb(registered, list, { sessionId: 'child' }))[2]
+  assert.deepEqual(ws.props.items.filter(it => it.more).map(it => [it.id, it.meta]), [['w1', '1'], ['w2', '']])
+  assert.equal(ss.props.items.find(it => it.id === 's1').meta, '2小时')
+  const originalDocument = globalThis.document
+  try {
+    globalThis.document = { body: {} }
+    for (const [component, kind, title] of [[ws, 'workspace', 'Workspace One'], [ss, 'session', list.byId.s1.displayTitle], [sub, 'subagent', 'Child']]) {
+      const menu = component.type({ ...component.props, open: true })
+      assert.equal(menu.props['data-bst-menu'], kind)
+      const buttons = collectType(menu, 'button')
+      const selected = buttons.filter(b => b.props['aria-current'])
+      assert.equal(selected.length, 1)
+      const spans = collectType(selected[0], 'span')
+      assert.ok(spans.some(el => el.props.className === 'bst-item-icon' && el.props['aria-hidden']))
+      assert.ok(spans.some(el => el.props.className === 'bst-item-title' && el.props.title === title))
+      const more = buttons.filter(b => b.props.className === 'bst-item-more')
+      assert.equal(more.length, component.props.items.filter(it => it.more).length)
+    }
+  } finally {
+    globalThis.document = originalDocument
+  }
+}
+
+// Keep a long, open menu below its anchor as the viewport and split pane change.
+{
+  const { registered, list } = boot({ withData: true })
+  const ss = itemsOf(collectLists(renderCrumb(registered, list)), 'new')
+  const { useLayoutEffect, useState } = ReactStub
+  const { document, ResizeObserver, setTimeout, clearTimeout } = globalThis
+  const effects = []
+  let pos = null, resize, observe, delayedClose, closeCount = 0
+  const box = { left: 380, top: 10, bottom: 38, width: 90, height: 28 }
+  const anchorEl = { isConnected: true, getBoundingClientRect: () => box, closest: () => null }
+  const el = { offsetWidth: 264, scrollHeight: 1100, scrollTop: 80, clientHeight: 876,
+    contains: () => true, getBoundingClientRect: () => ({ top: 42 }) }
+  try {
+    globalThis.document = { body: {} }
+    globalThis.setTimeout = fn => { delayedClose = fn; return 1 }
+    globalThis.clearTimeout = () => { delayedClose = null }
+    globalThis.ResizeObserver = class {
+      constructor(fn) { observe = fn }
+      observe() {}
+      disconnect() { observe = null }
+    }
+    Object.assign(win, { innerWidth: 1540, innerHeight: 930,
+      addEventListener(key, fn) { if (key === 'resize') resize = fn },
+      removeEventListener(key, fn) { if (key === 'resize' && resize === fn) resize = null } })
+    ReactStub.useState = () => [pos, next => { pos = typeof next === 'function' ? next(pos) : next }]
+    ReactStub.useLayoutEffect = fn => effects.push(fn)
+    const menu = ss.type({ ...ss.props, open: true, anchorEl, onClose: () => closeCount++ })
+    assert.equal(menu.props.style.visibility, 'hidden')
+    menu.props.ref.current = el
+    const cleanup = effects[0]()
+    assert.deepEqual(pos, { left: 380, top: 42, maxHeight: 876 })
+    Object.assign(win, { innerWidth: 390, innerHeight: 620 })
+    resize()
+    assert.deepEqual(pos, { left: 114, top: 42, maxHeight: 566 })
+    box.left = 50
+    observe()
+    assert.equal(pos.left, 50)
+    assert.equal(el.scrollTop, 80)
+    globalThis.document.activeElement = { matches: () => true, getBoundingClientRect: () => ({ bottom: 642 }) }
+    el.clientHeight = 566
+    observe()
+    assert.equal(el.scrollTop, 114, 'only scroll by the 34px needed for the focused item')
+    el.clientHeight = 380
+    observe()
+    assert.equal(el.scrollTop, 114, 'leave an already offscreen item alone')
+    globalThis.document.activeElement = { matches: () => false, getBoundingClientRect: () => ({ bottom: 400 }) }
+    el.clientHeight = 280
+    observe()
+    assert.equal(el.scrollTop, 114, 'do not follow pointer focus')
+    box.width = 0
+    observe()
+    assert.equal(closeCount, 0)
+    box.width = 28
+    observe()
+    assert.equal(delayedClose, null, 'keep the menu open when the folded button reappears')
+    box.width = 0
+    observe()
+    delayedClose()
+    assert.equal(closeCount, 1)
+    cleanup()
+    assert.equal(resize, null)
+    assert.equal(observe, null)
+  } finally {
+    Object.assign(globalThis, { document, ResizeObserver, setTimeout, clearTimeout })
+    Object.assign(ReactStub, { useLayoutEffect, useState })
+    for (const key of ['innerWidth', 'innerHeight', 'addEventListener', 'removeEventListener']) delete win[key]
+  }
 }
 
 // Keep both menus reachable, including when the session title is too long to fit.
@@ -315,7 +430,7 @@ function workspaceView({ registered, list }, sessionId, props) {
   const partial = view()
   assert.equal(partial.button.props.title, message)
   assert.equal(partial.ws.items.some((row) => row.selected), false)
-  assert.equal(partial.ws.items.find((row) => row.id === alternative).meta, '(1)')
+  assert.equal(partial.ws.items.find((row) => row.id === alternative).meta, '1')
   partial.ws.onSelect('zr~abcdef02~w1')
   partial.ss.onSelect(other)
   partial.ss.onSelect('new')
