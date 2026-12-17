@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.6+1.5] - 2026-12-17
+
+- Restore workspace and session labels sooner when a split view widens on DSH 0.3 RC2. Ordinary two-level breadcrumbs collapse below 160 px and expand again at 168 px.
+- Keep both menus usable in narrow headers by reducing padding and hiding arrows when necessary. When less than 48 px remains, keep the session menu visible.
+
 ## [2.0.6+1.4] - 2026-12-17
 
 - Use lighter 12 px labels for the workspace and session, separated by a dot. Keep the Host icon and both dropdown arrows visible. Show the ordinary session icon only when the breadcrumb collapses.
