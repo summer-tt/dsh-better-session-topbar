@@ -31,7 +31,7 @@ Works on **Windows · macOS · Linux** (DSH Web GUI) — plain JavaScript, no na
 
 ## Install
 
-> The Git fork `2.0.6+1.5` lists workspaces on the current session’s Host. Install it from `github:summer-tt/dsh-better-session-topbar#2.0.6+1.5`. The npm and upstream tag examples below install the original release.
+> The Git fork `2.0.6+1.6` lists workspaces on the current session’s Host. Install it from `github:summer-tt/dsh-better-session-topbar#2.0.6+1.6`. The npm and upstream tag examples below install the original release.
 
 `dsh-better-session-topbar` is a **bundle** — a configuration patch layer distributed as a package (see the [official DSH plugin publishing docs](https://deepseek-harness.github.io/deepseek-harness/develop/basic/publish)). Install it into a profile with `dsh plugin`: it links the package and appends it to `dsh.profile.bundles`:
 
@@ -48,7 +48,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 
   ```sh
   dsh plugin --profile web add ./dsh-better-session-topbar
-  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.6+1.5.tgz
+  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.6+1.6.tgz
   ```
 
 Then start the Web UI: `dsh web` (or `dsh --profile web`). The first `add` auto-initializes the profile with `@deepseek-ai/dsh-base`.
@@ -69,7 +69,7 @@ The bundle patch (`cordis.patch.yml`) registers both the host and client halves 
 | Workspace dropdown | Each workspace shows its visible session count. Workspaces with no visible sessions remain selectable with a blank count. Add workspace opens the host directory picker. More offers rename and delete actions when permitted. |
 | Session dropdown | Lists sessions in the current workspace with relative update times and a New session action. The host's More menu offers pin, rename, fork, copy session ID and archive actions based on permissions. |
 | Menu appearance | A blue dot marks the current workspace, session or subagent. Rows are 30px tall with regular 12px names and 11px counts and times. The 220px workspace menu and 264px session menu adjust to the window edges. Long lists scroll within the menu. |
-| Menu interactions | On hover or keyboard focus, More takes the place of the count or time. Opening the menu focuses the first available item. Use the arrow keys, `Home` and `End` to navigate. `Tab` closes the menu. `Esc` closes it and restores focus to the topbar button. |
+| Menu interactions | On hover or keyboard focus, More takes the place of the count or time. Opening the menu focuses the first available item. Use the arrow keys, `Home` and `End` to navigate. `Tab` activates the focused item or simply closes the menu if More has focus. `Esc` or `Shift+Tab` closes the menu and restores focus to the topbar button. |
 | Shared lifecycle | The host menu follows its owning dropdown: it is taken down with it (outside click / Escape / selection / switching) — no orphan overlay. |
 | Plugin page | Plugins → this plugin → Configure: **narrow-screen session title display** (a two-option selector shaped like DSH's own appearance cubes — Breadcrumb / Session title, each with its trade-off spelled out) and the **probe log** switch. Both apply immediately and persist to the profile's Cordis patch. The page ends with one line: "⭐ Finding it useful? Star it on GitHub", rendered in the host's detail-section slot **above** the market source row ("View repository"); this line adds no link itself. |
 | Languages | All plugin-owned copy follows the eight DSH languages (zh / en / ja / de / es / fr / pt / ru) live, with a per-language `locale/*.json` meta title and description. **The ja / de / es / fr / pt / ru copy is machine translation** (lightly proofread) — see Known limitations. |

@@ -1,6 +1,6 @@
 {
   "name": "dsh-better-session-topbar",
-  "version": "2.0.6+1.5",
+  "version": "2.0.6+1.6",
   "x-fork": {
     "upstream": "xinspark/dsh-better-session-topbar",
     "upstreamVersion": "2.0.6",

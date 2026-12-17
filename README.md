@@ -31,7 +31,7 @@
 
 ## 安装
 
-> Git 版 `2.0.6+1.5` 按当前会话所在的 Host 显示工作区。请从 `github:summer-tt/dsh-better-session-topbar#2.0.6+1.5` 安装。下文的 npm 和上游 tag 用于安装原版。
+> Git 版 `2.0.6+1.6` 按当前会话所在的 Host 显示工作区。请从 `github:summer-tt/dsh-better-session-topbar#2.0.6+1.6` 安装。下文的 npm 和上游 tag 用于安装原版。
 
 `dsh-better-session-topbar` 是一个**组合包（bundle）**——以包形式分发的配置补丁层（见 [DSH 官方插件发布文档](https://deepseek-harness.github.io/deepseek-harness/develop/basic/publish)）。用 `dsh plugin` 命令安装进 profile：它会自动链接包并追加到 `dsh.profile.bundles`：
 
@@ -48,7 +48,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 
   ```sh
   dsh plugin --profile web add ./dsh-better-session-topbar
-  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.6+1.5.tgz
+  dsh plugin --profile web add ./dsh-better-session-topbar-2.0.6+1.6.tgz
   ```
 
 然后启动 Web UI：`dsh web`（或 `dsh --profile web`）。首次 `add` 会自动用 `@deepseek-ai/dsh-base` 初始化 profile。
@@ -69,7 +69,7 @@ dsh plugin --profile web add github:xinspark/dsh-better-session-topbar#v2.0.6
 | 工作区下拉 | 工作区名称右侧显示可见会话数。没有可见会话的工作区仍可选择，右侧留空。选择“添加工作区”打开宿主目录选择器，选择“更多”可按权限重命名或删除工作区。 |
 | 会话下拉 | 列出当前工作区的会话和相对更新时间，支持新建会话。宿主的“更多”菜单按权限提供置顶、重命名、分支、复制会话 ID 和归档等操作。 |
 | 菜单外观 | 蓝点标记当前工作区、会话或子智能体。菜单项高 30px，名称使用 12px 常规字，数量和时间使用 11px。工作区菜单宽 220px，会话菜单宽 264px，靠近窗口边缘时自动调整位置，长列表可滚动。 |
-| 菜单交互 | 悬停或键盘聚焦时，行尾的“更多”按钮出现在数量或时间的位置。打开菜单后焦点落在首个可用项。使用方向键、`Home` 和 `End` 导航，按 `Tab` 收起菜单，按 `Esc` 收起并将焦点还给顶栏按钮。 |
+| 菜单交互 | 悬停或键盘聚焦时，行尾的“更多”按钮出现在数量或时间的位置。打开菜单后焦点落在首个可用项。使用方向键、`Home` 和 `End` 导航。按 `Tab` 会激活当前选项，焦点在“更多”上时只关闭菜单。按 `Esc` 或 `Shift+Tab` 关闭菜单并将焦点还给顶栏按钮。 |
 | 生命周期一致 | 宿主菜单跟随其所在下拉同生命周期：下拉关闭（点击外部 / Escape / 选择 / 切换）时一并收走，不残留孤立浮层。 |
 | 插件详情页 | Plugins → 本插件 → 配置：**窄屏会话标题显示选择**（原生外观方块样式的二选一：面包屑模式 / 标题模式，每个选项旁写明优缺点）与**探针日志**开关。写入 profile 的 Cordis patch，即时生效。详情页底部一行「⭐ 用着顺手？给个 Star 支持一下」（在宿主市场来源行「查看仓库」上方；本行不重复造链接）。 |
 | 多语言 | 插件自有文案全部跟随 DSH 的 8 种官方语言（中/英/日/德/西/法/葡/俄）实时切换，`locale/*.json` 的标题/描述也各备一份。**其中日/德/西/法/葡/俄为机器翻译**（人工粗校），见「已知限制」。 |

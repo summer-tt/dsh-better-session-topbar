@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.6+1.6] - 2026-12-17
+
+- Use 30 px menu rows, 12 px labels and a blue dot for the current workspace, session or subagent. Hide zero counts and show More in place of the count or timestamp on hover or keyboard focus.
+- Reposition open menus during resizing. Keep the focused row visible in a shorter list and preserve manual scrolling.
+
 ## [2.0.6+1.5] - 2026-12-17
 
 - Restore workspace and session labels sooner when a split view widens on DSH 0.3 RC2. Ordinary two-level breadcrumbs collapse below 160 px and expand again at 168 px.
