@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.6+1.7] - 2026-12-17
+
+- Exclude side conversations from the session menu, workspace counts and automatic session selection when switching workspaces. A workspace with only side conversations still opens and offers New Session.
+
 ## [2.0.6+1.6] - 2026-12-17
 
 - Use 30 px menu rows, 12 px labels and a blue dot for the current workspace, session or subagent. Hide zero counts and show More in place of the count or timestamp on hover or keyboard focus.
